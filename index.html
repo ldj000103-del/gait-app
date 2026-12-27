@@ -217,12 +217,16 @@
   #spLesson .sphead { padding:0 12px 0 16px; box-sizing:border-box; } #spLesson .sphead h2 { font-size:1rem; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .lnBar { display:flex; gap:4px; padding:0 16px; box-sizing:border-box; } .lnBar i { height:3px; flex:1; border-radius:999px; background:var(--line); } .lnBar i.on { background:var(--accent); }
   .lnFig { background:var(--card); margin:12px 16px 0; border-radius:var(--radius); padding:8px 8px 10px; width:auto !important; color:var(--ink); } .lnFig svg { display:block; width:100%; }
-  #lnBig { max-height:30vh; } #lnCv { max-height:16vh; }
+  #lnBig { max-height:min(165px, calc(30vh - 25px)); } #lnCv { max-height:16vh; } .lnSrc a { white-space:nowrap; }   /* 출처 줄까지 버튼 위에 보이게 (디자인 팀) */
+  .lnFar { opacity:.5; filter:brightness(.75); }   /* 수업 뒤쪽 다리: 밝은 화면은 회색, 어두운 화면은 흐리게 (홈 거울·걸음걸이 탭은 그대로) */
+  @media (prefers-color-scheme: dark) { .lnFar { opacity:.32; filter:none; } }
   .lnSl { display:flex; align-items:center; gap:6px; padding:0 10px; } .lnSl button { width:44px; height:44px; flex:none; margin:0; padding:0; background:none; color:var(--accent); font-weight:400; } .lnSl input { flex:1; accent-color:var(--accent); height:44px; margin:0; }
   #spLesson .lnTx { flex:1 1 auto; min-height:0; overflow-y:auto; padding:12px 20px 0; box-sizing:border-box; } .lnTx h3 { font-size:1.375rem; line-height:1.35; margin:2px 0 8px; letter-spacing:-.025em; word-break:keep-all; } .lnTx p { margin:0 0 8px; word-break:keep-all; } .lnTx .lnSrc { font-size:.75rem; color:var(--sub); }
   .lnFt { display:flex; gap:10px; padding:10px 16px 16px; box-sizing:border-box; } .lnFt button { min-height:50px; margin:0; text-align:center; } .lnFt .lnP { width:auto; flex:none; padding:0 12px; background:none; color:var(--sub); } .lnFt .lnN { flex:1; background:#000; color:#fff; }
   @media (prefers-color-scheme: dark) { .lnFt .lnN { background:#fff; color:#000; } }
-  @media (max-height:700px) { #lnBig { max-height:19vh; } #lnCv { max-height:12vh; } .lnFig { margin-top:6px; padding:4px 8px; } .lnSl button, .lnSl input { height:36px; } .lnFt { padding:6px 16px 10px; } }   /* 낮은 화면: 그림을 줄여 글 칸을 남김 */
+  @media (max-height:700px) { #lnBig { max-height:19vh; } #lnCv { max-height:12vh; } .lnFig { margin-top:6px; padding:4px 8px; } .lnSl button, .lnSl input { height:36px; }
+    #spLesson { overflow-y:auto; } #spLesson:not([hidden]) { display:block; } #spLesson .lnTx { overflow:visible; }
+    .lnFt { position:sticky; bottom:0; padding:6px 16px 10px; background:var(--bg); } }   /* 낮은 화면: 그림과 글을 한 덩어리로 스크롤, 아래 버튼은 붙어 있음 (디자인 팀) */
   .wkcard { display:block; width:100%; text-align:left; color:var(--ink); font-weight:400; cursor:pointer; }
   #wkDots { display:grid; grid-template-columns:repeat(7, 1fr); margin:10px 0 2px; text-align:center; font-size:.75rem; color:var(--sub); }
   #wkDots i { display:flex; justify-content:center; gap:2px; height:8px; margin-top:4px; } #wkDots b { width:6px; height:6px; border-radius:50%; }

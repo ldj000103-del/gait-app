@@ -1033,7 +1033,7 @@ function openFeedback() {
 $('fbBtn').addEventListener('click', openFeedback);
 
 // ── 처음 시작할 때 동의 ──
-const APP_VERSION = 'v251';
+const APP_VERSION = 'v252';
 let consent = store.get('consent', null);
 function showConsent() {
   document.body.classList.add('needConsent');
@@ -3767,7 +3767,7 @@ function fig(x, q, lab) {
   q = (q % 100 + 100) % 100; const p0 = [x, 76], a0 = leg(p0, q).low, b0 = leg(p0, q + 50).low;
   // 디딘 발이 바닥(176)에 닿게 몸을 올리고 내림. 두 발이 닿는 12% 동안은 뒷발에서 앞발로 천천히 옮김
   const w = q < 12 ? q / 12 : q < 50 ? 1 : q < 62 ? 1 - (q - 50) / 12 : 0, h = [x, 76 + 176 - (a0 * w + b0 * (1 - w))], n = leg(h, q), f = leg(h, q + 50);
-  return `<line x1="0" x2="320" y1="176" y2="176" stroke="currentColor" opacity=".25"/><g opacity=".32">${f.s}</g>${bone('side', 'pelvis', 'hipR', h, 0)}${n.s}`
+  return `<line x1="0" x2="320" y1="176" y2="176" stroke="currentColor" opacity=".25"/><g class="lnFar">${f.s}</g>${bone('side', 'pelvis', 'hipR', h, 0)}${n.s}`
     + (lab == 3 ? `<line x1="${h[0]}" y1="${h[1]}" x2="${h[0]}" y2="${h[1] + 52}" stroke="var(--sub)" stroke-dasharray="3 3"/><line x1="${h[0]}" y1="${h[1]}" x2="${f1(n.kn[0])}" y2="${f1(n.kn[1])}" stroke="var(--accent)" stroke-width="2"/><text x="172" y="98" font-size="9" fill="var(--sub)">허벅지 기울기</text><text x="172" y="115" font-size="16" font-weight="700" fill="var(--accent)">${Math.abs(n.t) < 1.5 ? '똑바로' : (n.t > 0 ? '앞 ' : '뒤 ') + Math.round(Math.abs(n.t)) + '°'}</text>`
       : lab == 4 ? `<line x1="52" x2="172" y1="${f1(h[1])}" y2="${f1(h[1])}" stroke="var(--accent)" stroke-dasharray="4 3"/><text x="178" y="${f1(h[1] + 4)}" font-size="9" fill="var(--sub)">골반 높이</text>` : '')
     + (lab == 1 ? `<circle cx="${f1(n.kn[0])}" cy="${f1(n.kn[1])}" r="11" fill="none" stroke="var(--accent)" stroke-width="2"/><line x1="${f1(n.kn[0] + 11)}" y1="${f1(n.kn[1])}" x2="188" y2="${f1(n.kn[1])}" stroke="var(--accent)"/><text x="194" y="${f1(n.kn[1] + 6)}" font-size="16" font-weight="700" fill="var(--accent)">${Math.round(n.k)}°</text><text x="194" y="${f1(n.kn[1] - 14)}" font-size="9" fill="var(--sub)">무릎 굽힘</text>` : '');
@@ -3777,8 +3777,8 @@ function curve(q){let d='';for(let i=0;i<=100;i++)d+=(i?'L':'M')+X(i)+' '+Y(at(i
 // 두 발이 바닥에 닿아 있는 때 (Perry 2장 구간, 앱 화면과 같은 0·12·50·62%)
 const PH=[0,2,12,31,50,62,75,87,100],PN=['발뒤꿈치 닿기','발바닥 닿기','중간 디딤기','발뒤꿈치 떼기','발가락 떼기','초기 흔들기','중간 흔들기','말기 흔들기'];
 const cur=(q,y1,y2)=>`<line x1="${X(q)}" x2="${X(q)}" y1="${y1}" y2="${y2}" stroke="var(--ink)" stroke-width="2"/>`,tt=(x,y,t,e='')=>`<text x="${x}" y="${y}" font-size="12" text-anchor="middle" fill="var(--sub)" ${e}>${t}</text>`;
-function steps(q){return`<line x1="20" x2="300" y1="40" y2="40" stroke="var(--line)" stroke-width="3"/><line x1="20" x2="${X(q)}" y1="40" y2="40" stroke="var(--accent)" stroke-width="3"/>`+[[0,'진한 발','닿음'],[50,'흐린 발','닿음'],[100,'진한 발','다시 닿음']].map(([p,a,b])=>`<circle cx="${X(p)}" cy="40" r="6" fill="${q>=p?'var(--accent)':'var(--card)'}" stroke="var(--accent)" stroke-width="2"/>`+tt(Math.max(34,Math.min(284,X(p))),64,a)+tt(Math.max(34,Math.min(284,X(p))),80,b)).join('')+tt(X(25),26,'한 걸음')+tt(X(75),26,'한 걸음')+cur(q,32,48)}
-function feet(q){const b=(a,c,y,o)=>`<rect x="${X(a)}" y="${y}" width="${(c-a)*2.8}" height="16" rx="4" fill="var(--accent)" opacity="${o}"/>`;return`<rect x="${X(0)}" y="22" width="${12*2.8}" height="48" fill="var(--accent)" opacity=".12"/><rect x="${X(50)}" y="22" width="${12*2.8}" height="48" fill="var(--accent)" opacity=".12"/>`+b(0,62,26,1)+b(0,12,50,.4)+b(50,100,50,.4)+tt(X(81),38,'진한 발: 옮길 때')+tt(X(31),62,'흐린 발: 옮길 때')+tt(X(6),14,'두 발')+tt(X(56),14,'두 발')+tt(160,87,'색칠한 막대 = 발이 바닥에 닿아 있는 때')+cur(q,20,74)}
+function steps(q){return`<line x1="20" x2="300" y1="40" y2="40" stroke="var(--line)" stroke-width="3"/><line x1="20" x2="${X(q)}" y1="40" y2="40" stroke="var(--accent)" stroke-width="3"/>`+[[0,'흰 발','닿음'],[50,'회색 발','닿음'],[100,'흰 발','다시 닿음']].map(([p,a,b])=>`<circle cx="${X(p)}" cy="40" r="6" fill="${q>=p?'var(--accent)':'var(--card)'}" stroke="var(--accent)" stroke-width="2"/>`+tt(Math.max(34,Math.min(284,X(p))),64,a)+tt(Math.max(34,Math.min(284,X(p))),80,b)).join('')+tt(X(25),26,'한 걸음')+tt(X(75),26,'한 걸음')+cur(q,32,48)}
+function feet(q){const b=(a,c,y,o)=>`<rect x="${X(a)}" y="${y}" width="${(c-a)*2.8}" height="16" rx="4" fill="var(--accent)" opacity="${o}"/>`;return`<rect x="${X(0)}" y="22" width="${12*2.8}" height="48" fill="var(--accent)" opacity=".12"/><rect x="${X(50)}" y="22" width="${12*2.8}" height="48" fill="var(--accent)" opacity=".12"/>`+b(0,62,26,1)+b(0,12,50,.4)+b(50,100,50,.4)+tt(X(81),38,'흰 발: 옮길 때')+tt(X(31),62,'회색 발: 옮길 때')+tt(X(6),14,'두 발')+tt(X(56),14,'두 발')+tt(160,87,'색칠한 막대 = 발이 바닥에 닿아 있는 때')+cur(q,20,74)}
 function scenes(q){const k=Math.min(7,PH.findLastIndex(p=>p<=q));return PN.map((n,j)=>`<rect x="${X(PH[j])+1}" y="38" width="${(PH[j+1]-PH[j])*2.8-2}" height="20" rx="3" fill="var(--accent)" opacity="${j==k?1:.22}"/>`).join('')+`<text x="160" y="26" font-size="15" font-weight="700" text-anchor="middle" fill="var(--ink)">${k+1}. ${PN[k]}</text>`+tt(X(6),78,'체중 받기')+tt(X(33),78,'한 발로 버티기')+tt(X(75),78,'다리 보내기')+cur(q,34,62)}
 const dot=(x,y)=>`<circle cx="${x}" cy="${y}" r="6" fill="var(--accent)" stroke="var(--card)" stroke-width="2"/>`,path=(f,e='')=>`<path d="${Array.from({length:101},(_,j)=>(j?'L':'M')+X(j)+' '+f(j).toFixed(1)).join('')}" fill="none" stroke="var(--accent)" stroke-width="2.5" ${e}/>`;
 function thigh(q){const f=j=>42-at(j,1)*1.1;return`<line x1="20" x2="300" y1="42" y2="42" stroke="var(--line)"/>`+path(f)+tt(12,20,'앞')+tt(12,70,'뒤')+tt(X(31),88,'발을 디딜 때')+tt(X(81),88,'발을 옮길 때')+dot(X(q),f(q))}
@@ -3824,11 +3824,11 @@ n:{g:vary,src:P20,s:[[null,'같은 사람도 걸음은<br>매번 조금씩 달�
 [null,'재는 방법에서도<br>차이가 생겨요','카메라 각도, 옷, 밝기, 휴대폰을 둔 곳이 바뀌면 숫자도 달라질 수 있어요.',vary,'Perry 『Gait Analysis』 17장'],
 [6,'카메라가 비스듬하면<br>덜 굽어 보여요','책의 예에서는 다리가 45° 돌아가 있으면, 30° 굽은 무릎이 약 20°로 찍혔어요. 다른 날 찍을 때도 카메라를 같은 자리에 두세요.',vary,'Perry 『Gait Analysis』 17장'],
 [null,'한 번보다 여러 번의<br>흐름을 보세요','기록 탭에서 같은 조건으로 잰 것끼리 보세요. 아프거나 걷기 불편하면 숫자와 상관없이 전문가와 상의하세요.']]},
-a:{g:steps,src:'Perry 『Gait Analysis』 1장',s:[[0,'걸음은 발이 닿을 때<br>시작해요','진한 쪽 발이 바닥에 닿는 이 순간이 시작점이에요. 아래 막대를 밀면 걸음이 천천히 넘어가요.'],
-[50,'반대쪽 발이 닿으면<br>한 걸음','진한 발이 닿고 나서 흐린 발이 닿을 때까지가 한 걸음이에요.'],
+a:{g:steps,src:'Perry 『Gait Analysis』 1장',s:[[0,'걸음은 발이 닿을 때<br>시작해요','흰 발이 바닥에 닿는 이 순간이 시작점이에요. 아래 막대를 밀면 걸음이 천천히 넘어가요.'],
+[50,'반대쪽 발이 닿으면<br>한 걸음','흰 발이 닿고 나서 회색 발이 닿을 때까지가 한 걸음이에요.'],
 [100,'처음 발이 다시 닿으면<br>한 바퀴','두 걸음을 걸으면 처음 발이 다시 닿아요. 이걸 보행 주기라고 해요. 앞으로 배울 그래프는 모두 이 한 바퀴를 그린 거예요.'],
 [null,'앱은 발이 닿을 때마다<br>한 걸음으로 세요','그래서 한 바퀴를 돌면 두 걸음이에요. 1분 동안 센 걸음 수가 케이던스예요.']]},
-b:{g:feet,src:'Perry 『Gait Analysis』 1장. 비율은 보통 빠르기로 걸을 때의 값이에요',s:[[25,'디딜 때, 몸을<br>받쳐 줘요','진한 발이 바닥에 닿아 몸을 받치는 때예요. 한 바퀴의 약 60%이고, 디딤기라고 해요.'],
+b:{g:feet,src:'Perry 『Gait Analysis』 1장. 비율은 보통 빠르기로 걸을 때의 값이에요',s:[[25,'디딜 때, 몸을<br>받쳐 줘요','흰 발이 바닥에 닿아 몸을 받치는 때예요. 한 바퀴의 약 60%이고, 디딤기라고 해요.'],
 [75,'옮길 때, 다리를<br>앞으로 보내요','발이 바닥에서 떨어져 앞으로 가는 때예요. 약 40%이고, 흔듦기라고 해요.'],
 [56,'두 발이 함께 닿는<br>때도 있어요','디딤기의 처음과 끝에는 두 발이 잠깐 같이 바닥에 있어요. 이때 몸무게가 뒷발에서 앞발로 옮겨 가요.'],
 [null,'빨리 걸으면 두 발이<br>닿는 때가 짧아져요','두 발이 함께 닿는 때가 아예 없어지면 달리기예요. 걷기와 달리기는 이걸로 나눠요.']]},
@@ -3850,14 +3850,14 @@ function toc() {
 }
 let cl = 'a', S = LS.a.s, i = 0, q = 0, last = 0, play = false, goal = null, raf = 0;
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-function open_(k) { cl = k; S = LS[k].s; i = 0; q = S[0][0] ?? 0; $('lnT').textContent = `${chap(k)}장 · ${name(k)}`; if (subOpen !== 'spLesson') openSub('spLesson'); show(); }
+function open_(k) { cl = k; S = LS[k].s; i = 0; q = S[0][0] ?? 0; if (subOpen !== 'spLesson') openSub('spLesson'); $('lnT').textContent = `${chap(k)}장 · ${name(k)}`; show(); }   // 제목은 연 뒤에 넣어 용어 밑줄이 안 붙게
 const pb = () => { $('lnPl').textContent = play ? '❚❚' : '▶'; $('lnPl').setAttribute('aria-label', play ? '멈추기' : '걷기 재생'); };
 function draw() { $('lnBig').innerHTML = BONE_DEFS + fig(112, q, LS[cl].lab); if (document.activeElement !== $('lnRg') || play) $('lnRg').value = q; $('lnCv').innerHTML = (S[i][3] ?? LS[cl].g)(q); }
 function show() {
   const end = i === S.length - 1, cta = LS[cl].cta;
   $('lnBar').innerHTML = S.map((_, j) => `<i class="${j <= i ? 'on' : ''}"></i>`).join('');
   $('lnTx').innerHTML = `<span class="lnNo">${i + 1} / ${S.length}</span><h3>${S[i][1]}</h3><p>${S[i][2]}</p><p class="lnSrc">출처: ${S[i][4] ?? LS[cl].src}<br>뼈 그림: BodyParts3D·Z-Anatomy 모델로 만듦 (CC BY-SA) · <a href="#" data-bonesrc>출처 보기</a></p>`;
-  $('lnTx').scrollTop = 0;
+  markTerms($('lnTx')); $('lnTx').scrollTop = 0; $('spLesson').scrollTop = 0;
   $('spLesson').querySelector('.lnN').textContent = !end ? '다음' : cta ? '내 걸음 비춰 보기' : cl === ORDER.at(-1) ? '차례로 돌아가기' : '다음 수업';
   const p = $('spLesson').querySelector('.lnP'); p.textContent = end && cta ? '다음 수업' : '이전'; p.style.visibility = i || (end && cta) ? '' : 'hidden';
   goal = S[i][0]; play = goal == null && !calm(); if (calm() && goal != null) { q = goal; goal = null; }   // 움직임 줄이기: 저절로 움직이지 않음
