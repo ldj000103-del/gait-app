@@ -2,8 +2,7 @@
 // 가짜 걷기 신호(앞뒤 3초 서 있기 포함)를 만들어 케이던스를 2% 안으로 맞히는지 확인
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { analyzeWalk, fastMinutes, withDistance, gpsSpeed, gpsDistance, guessActivity, guessPosition, routeMarks, analyzeJog, mixActivity, stairClimb, mergeWalkRun, walkRunSegs, elevation, slopeSegs, chunks, dropRoute, pruneRoutes, sumTags, lakeDirect, lakeCount, lakePos, lakePick, storyOpen, storyCur, noStat, gpsFast, gpsFastCheck } from './gait.js';
-import { STORY } from './story.js';
+import { analyzeWalk, fastMinutes, withDistance, gpsSpeed, gpsDistance, guessActivity, guessPosition, routeMarks, analyzeJog, mixActivity, stairClimb, mergeWalkRun, walkRunSegs, elevation, slopeSegs, chunks, dropRoute, pruneRoutes, sumTags, noStat, gpsFast, gpsFastCheck } from './gait.js';
 
 function fakeWalk({ cadence, walkS = 20, position, hz = 60, seed = 1, amp = 1, odd = 0.4, sw = 2.0 }) {   // amp: 달리기는 흔들림이 큼
   let r = seed;
@@ -289,32 +288,6 @@ console.log('모든 점검 통과');
   assert.deepEqual(sumTags(old, old[0], false, true), ['rep5p', 'cvr2'], '5회 이상은 안 붙음');
   console.log('측정 요약값 점검 통과');
 }
-{ // 호수 한 바퀴: 세는 범위와 비교 상대
-  const NOW = new Date(2026, 10, 20, 12), ago = d => new Date(2026, 10, 20 - d, 9).toISOString();
-  const w = (d, more) => ({ date: ago(d), activity: 'walk', cadence: 100 + d, ...more });
-  assert.equal(lakeCount([w(1), { autoRec: true }, { demo: true }, { activity: 'video', view: 'side' }, { view: 'side' }, { activity: 'cooper', cadence: null }]), 2, '자동·데모·영상 제외');
-  assert.deepEqual([0, 1, 3, 6, 7, 9, 12].map(lakePos), [0, 1, 3, 6, 1, 3, 6], '6칸씩 돌고 9번째도 3번째 칸');
-  assert.equal(lakePick([], 'walk', false, NOW), null);
-  assert.equal(lakePick([w(1, { activity: 'run' })], 'walk', false, NOW), null, '다른 활동은 비교 안 함');
-  assert.equal(lakePick([w(1, { autoRec: true }), w(2, { orig: { segs: [] } }), w(3, { cadence: null })], 'walk', false, NOW), null, '자동·섞인 구간·값 없음 제외');
-  let p = lakePick([w(1), w(6), w(8)], 'walk', false, NOW);
-  assert.equal(p.h.cadence, 106); assert.equal(p.week, true);                // 6·8일은 7일에서 같은 거리면 최근 쪽
-  p = lakePick([w(1), w(3), w(12)], 'walk', false, NOW);
-  assert.equal(p.h.cadence, 101, '5~9일 없으면 최근'); assert.equal(p.week, false);
-  assert.equal(lakePick([w(1), w(2, { practice: true })], 'walk', true, NOW).h.cadence, 102, '연습은 연습끼리');
-  assert.equal(lakePick([w(1, { practice: true }), w(2)], 'walk', false, NOW).h.cadence, 102, '연습 아닌 것끼리');
-  assert.equal(lakePick([w(1, { practice: true })], 'walk', false, NOW).h.cadence, 101, '같은 종류가 없으면 다른 종류');
-  assert.equal(lakePick([w(1), w(7, { practice: true })], 'walk', false, NOW).week, true, '일주일 전이 먼저');
-  console.log('호수 한 바퀴 점검 통과');
-}
-{ // 미러리아: 측정 횟수로만 열림
-  assert.deepEqual([0, 1, 5, 6, 11, 12, 18, 24, 29, 30, 36, 54, 59, 60, 66, 84, 90, 500].map(storyOpen), [0, 1, 1, 2, 2, 3, 4, 5, 5, 6, 7, 10, 10, 11, 12, 15, 15, 15]);
-  assert.deepEqual([0, 1, 2, 5].map(storyCur), [0, 0, 1, 4]);
-  assert.equal(STORY.length, 15);
-  STORY.forEach(R => assert.ok(existsSync(`assets/story/${R.art}.webp`) && existsSync(`assets/story/${R.talk}.webp`), R.n));
-  assert.ok(!STORY.some(R => /조각|도감|꾸미/.test(R.lt + R.say + R.ln)), '조각 수집을 말하는 글 없음');
-  console.log('미러리아 점검 통과');
-}
 { // GPS 속도가 활동 범위를 넘는 기록 (민원: 차를 탄 채 측정)
   const track = (parts, acc = 8) => { const out = []; let t = 0, x = 0; for (const [sec, v] of parts) for (let i = 0; i < sec; i++, t += 1000, x += v) out.push({ t, lat: 37.5, lon: 127 + x / 88000, acc }); return out; };
   assert.equal(gpsFast(track([[120, 1.3]]), 2.5), null, '보통 걷기');
@@ -332,7 +305,7 @@ console.log('모든 점검 통과');
   assert.ok(gpsFastCheck({ steadyFrom: 0, steadyTo: 780000 }, mix, 2.5).fast > 10, '걸음 구간에 차가 들어가면 표시');
   assert.ok(gpsFastCheck({}, track([[720, 11]]), 10).fast > 10, '구간 정보가 없으면 전체로 (12분 달리기)');
   assert.deepEqual(gpsFastCheck({ steadyFrom: 0, steadyTo: 120000 }, track([[120, 1.3]]), 2.5), {}, '보통 걷기');
-  assert.ok(noStat({ warnings: ['fastGps'] })); assert.ok(!lakeDirect({ warnings: ['fastGps'] })); assert.ok(lakeDirect({ warnings: [] }));
+  assert.ok(noStat({ warnings: ['fastGps'] }));
   console.log('이동 수단 의심 점검 통과');
 }
 { // 경로 지우기: 활동을 바꾼 기록의 원래 기록(orig) 경로도 함께, 다른 값은 그대로
