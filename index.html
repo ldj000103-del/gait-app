@@ -204,6 +204,25 @@
   .subpage.in { transform:none; } .subpage > * { max-width:560px; margin-left:auto; margin-right:auto; }
   .sphead { display:flex; align-items:center; gap:4px; margin:4px 0 4px -8px; } .sphead h2 { margin:0; font-size:1.375rem; }
   .spBack { width:44px; height:44px; flex:none; margin:0; padding:0; background:none; color:var(--ink); font-size:1.75rem; line-height:1; font-weight:400; }
+  /* 배워 보기 차례·수업 (디자인 팀 12/27, 법률 검토 53번) */
+  #lessonCard button { margin:0; color:var(--ink); background:none; font-weight:400; text-align:left; border-radius:0; }
+  #lessonCard button.lnNext { display:flex; gap:12px; align-items:center; background:var(--card); border-radius:var(--radius); padding:16px; margin-top:8px; }
+  .lnNext svg { width:92px; height:120px; flex:none; } .lnNext small, .lnNo { font-size:.8125rem; color:var(--accent); font-weight:600; } .lnNext b { display:block; font-size:1rem; line-height:1.4; margin:2px 0; }
+  .lnCh { display:flex; gap:12px; align-items:baseline; margin:24px 0 6px; } .lnCh i { font-style:normal; font-size:1.375rem; font-weight:700; color:var(--accent); line-height:1; } .lnCh h3 { font-size:1rem; margin:0; font-weight:700; }
+  .lnLs { background:var(--card); border-radius:var(--radius); overflow:hidden; }
+  #lessonCard .lnLs button { display:flex; align-items:center; gap:10px; min-height:52px; padding:8px 16px; border-top:1px solid var(--line); font-size:.9375rem; } #lessonCard .lnLs button:first-child { border-top:0; }
+  .lnLs span { flex:1; } .lnLs em { font-style:normal; font-size:.75rem; color:var(--sub); } .lnLs .lnK { width:18px; flex:none; color:var(--accent); font-weight:700; }
+  .lnLs em.lnSeen { color:var(--accent); font-weight:600; }
+  #spLesson { z-index:16; padding-left:0; padding-right:0; padding-bottom:calc(62px + env(safe-area-inset-bottom)); overflow:hidden; } #spLesson:not([hidden]) { display:flex; flex-direction:column; } #spLesson > * { width:100%; flex:none; }
+  #spLesson .sphead { padding:0 12px 0 16px; box-sizing:border-box; } #spLesson .sphead h2 { font-size:1rem; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .lnBar { display:flex; gap:4px; padding:0 16px; box-sizing:border-box; } .lnBar i { height:3px; flex:1; border-radius:999px; background:var(--line); } .lnBar i.on { background:var(--accent); }
+  .lnFig { background:var(--card); margin:12px 16px 0; border-radius:var(--radius); padding:8px 8px 10px; width:auto !important; color:var(--ink); } .lnFig svg { display:block; width:100%; }
+  #lnBig { max-height:30vh; } #lnCv { max-height:16vh; }
+  .lnSl { display:flex; align-items:center; gap:6px; padding:0 10px; } .lnSl button { width:44px; height:44px; flex:none; margin:0; padding:0; background:none; color:var(--accent); font-weight:400; } .lnSl input { flex:1; accent-color:var(--accent); height:44px; margin:0; }
+  #spLesson .lnTx { flex:1 1 auto; min-height:0; overflow-y:auto; padding:12px 20px 0; box-sizing:border-box; } .lnTx h3 { font-size:1.375rem; line-height:1.35; margin:2px 0 8px; letter-spacing:-.025em; word-break:keep-all; } .lnTx p { margin:0 0 8px; word-break:keep-all; } .lnTx .lnSrc { font-size:.75rem; color:var(--sub); }
+  .lnFt { display:flex; gap:10px; padding:10px 16px 16px; box-sizing:border-box; } .lnFt button { min-height:50px; margin:0; text-align:center; } .lnFt .lnP { width:auto; flex:none; padding:0 12px; background:none; color:var(--sub); } .lnFt .lnN { flex:1; background:#000; color:#fff; }
+  @media (prefers-color-scheme: dark) { .lnFt .lnN { background:#fff; color:#000; } }
+  @media (max-height:700px) { #lnBig { max-height:19vh; } #lnCv { max-height:12vh; } .lnFig { margin-top:6px; padding:4px 8px; } .lnSl button, .lnSl input { height:36px; } .lnFt { padding:6px 16px 10px; } }   /* 낮은 화면: 그림을 줄여 글 칸을 남김 */
   .wkcard { display:block; width:100%; text-align:left; color:var(--ink); font-weight:400; cursor:pointer; }
   #wkDots { display:grid; grid-template-columns:repeat(7, 1fr); margin:10px 0 2px; text-align:center; font-size:.75rem; color:var(--sub); }
   #wkDots i { display:flex; justify-content:center; gap:2px; height:8px; margin-top:4px; } #wkDots b { width:6px; height:6px; border-radius:50%; }
@@ -490,6 +509,9 @@
       <div id="tchart"></div>
     </div>
     </div>
+    <div class="subpage" id="spLesson" hidden role="dialog" aria-label="배워 보기 수업"><div class="sphead"><button class="spBack" aria-label="차례로">‹</button><h2 id="lnT"></h2></div><div class="lnBar" id="lnBar"></div>
+      <div class="lnFig"><svg viewBox="36 50 220 134" id="lnBig" role="img" aria-label="걷는 뼈대 그림"></svg><svg viewBox="0 0 320 92" id="lnCv" role="img" aria-label="걸음 한 바퀴의 흐름 그래프"></svg><div class="lnSl"><button id="lnPl" aria-label="걷기 재생">▶</button><input type="range" id="lnRg" min="0" max="100" step="0.5" value="0" aria-label="걸음 넘겨 보기"></div></div>
+      <div class="lnTx" id="lnTx" aria-live="polite"></div><div class="lnFt"><button class="lnP">이전</button><button class="lnN"></button></div></div>
     <div class="subpage" id="spLearn" hidden role="dialog" aria-label="배워 보기"><div class="sphead"><button class="spBack" aria-label="홈으로">‹</button><h2>배워 보기</h2></div>
     <div id="lessonCard"></div>
     <div class="card" id="exCard"><h2>달리기 전후 운동</h2><div class="sub">3D 그림으로 보는 몸 풀기·정리 운동이에요.</div>
@@ -629,7 +651,7 @@
     — 결과마다 "근거 보기"에서 출처를 확인할 수 있어요. 이 앱은 의료 진단이 아니에요.
     <details id="fontSrc"><summary>글꼴 출처·라이선스</summary><p>이 앱은 아래 글꼴을 앱 안에 넣어 씁니다. 이 글꼴은 SIL Open Font License 1.1을 따릅니다.<br>
       · Pretendard: Copyright (c) 2021, Kil Hyung-jin (<a href="https://github.com/orioncactus/pretendard">https://github.com/orioncactus/pretendard</a>), with Reserved Font Name Pretendard. 공식 파일을 고치지 않고 씁니다. <a href="assets/fonts/pretendard/LICENSE.txt">라이선스 전문</a></p></details>
-    <details id="boneSrc"><summary>해부 그림 출처</summary><p>내 걸음 비춰 보기의 뼈 그림은 아래 3D 모델에서 골반·넓적다리뼈·무릎뼈·정강이뼈·종아리뼈·발뼈를 골라 렌더링하고 색·재질과 조명을 바꾼 것이며, 앱은 이 뼈 그림을 이용자의 관절 각도에 맞춰 돌리고 이어 붙여 보여 줍니다. 걸음 수업의 발 3D 모형과 홈 화면 ‘배워 보기’ 카드 그림(이 3D 모형을 렌더링한 그림)은 아래 3D 모델의 무릎 아래 뼈와 근육(전경골근·장지신근·장무지신근·가자미근·비복근·후경골근·장지굴근·장무지굴근·엄지발가락벌림근·아킬레스건)에 Human Base Meshes(CC0) 마네킹 피부를 반투명으로 씌우고, Perry 『Gait Analysis』의 일반적인 걸음 각도로 움직이게 하고, 그 순간 일하는 근육을 빨갛게 칠한 것입니다(이용자 측정값과는 연결되지 않습니다).<br>
+    <details id="boneSrc"><summary>해부 그림 출처</summary><p>내 걸음 비춰 보기와 배워 보기 수업의 뼈 그림은 아래 3D 모델에서 골반·넓적다리뼈·무릎뼈·정강이뼈·종아리뼈·발뼈를 골라 렌더링하고 색·재질과 조명을 바꾼 것이며, 앱은 이 뼈 그림을 이용자의 관절 각도에 맞춰 돌리고 이어 붙여 보여 줍니다. 걸음 수업의 발 3D 모형과 홈 화면 ‘배워 보기’ 카드 그림(이 3D 모형을 렌더링한 그림)은 아래 3D 모델의 무릎 아래 뼈와 근육(전경골근·장지신근·장무지신근·가자미근·비복근·후경골근·장지굴근·장무지굴근·엄지발가락벌림근·아킬레스건)에 Human Base Meshes(CC0) 마네킹 피부를 반투명으로 씌우고, Perry 『Gait Analysis』의 일반적인 걸음 각도로 움직이게 하고, 그 순간 일하는 근육을 빨갛게 칠한 것입니다(이용자 측정값과는 연결되지 않습니다).<br>
       · BodyParts3D, © The Database Center for Life Science licensed under CC Attribution-Share Alike 2.1 Japan (<a href="https://dbarchive.biosciencedbc.jp/data/bodyparts3d/20100816/README_e.html">https://dbarchive.biosciencedbc.jp/data/bodyparts3d/20100816/README_e.html</a> · 라이선스 <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/">https://creativecommons.org/licenses/by-sa/2.1/jp/</a>)<br>
       · Z-Anatomy - The libre 3D atlas of anatomy - CC-BY-SA 4.0, Gauthier Kervyn 외 (<a href="https://github.com/Z-Anatomy/Models-of-human-anatomy">https://github.com/Z-Anatomy/Models-of-human-anatomy</a> · 라이선스 <a href="https://creativecommons.org/licenses/by-sa/4.0/">https://creativecommons.org/licenses/by-sa/4.0/</a>)<br>
       이 뼈 그림 파일들은 CC BY-SA 4.0으로 누구나 같은 조건으로 쓸 수 있습니다(<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ko">https://creativecommons.org/licenses/by-sa/4.0/deed.ko</a>).<br>
