@@ -3803,7 +3803,7 @@ t:{g:thigh,lab:3,src:'Perry 『Gait Analysis』 6장·9장. 각도는 수직선�
 [40,'그다음 뒤로<br>약 20° 젖혀져요','몸이 발보다 앞으로 나가면서 허벅지가 뒤에 남아요. 이만큼이 걸음 길이에 더해져요.'],
 [79,'다시 앞으로 보내<br>다음 걸음을 준비해요','발을 옮길 때는 앞으로 약 25°까지 나가요.'],
 [null,'앞뒤로 움직인 만큼<br>걸음 길이가 돼요','허벅지가 뒤로 덜 가면 걸음도 짧아져요. 옆모습 영상에서 내 허벅지 각도를 볼 수 있어요.']]},
-h:{g:height,lab:4,src:'Perry 『Gait Analysis』 7장<span class="ln3"> · 다리 각도는 이 높이에 맞춘 근사</span>',s:[[6,'두 발이 닿을 때<br>가장 낮아요','두 다리가 앞뒤로 벌어져서 골반이 내려와요.'],
+h:{g:height,lab:4,src:'Perry 『Gait Analysis』 7장<span class="ln3"> · 다리 각도는 이 높이에 맞춘 근사</span><span class="ln2">. 곡선은 높낮이의 때를 보여 주는 모양 그림이에요</span>',s:[[6,'두 발이 닿을 때<br>가장 낮아요','두 다리가 앞뒤로 벌어져서 골반이 내려와요.'],
 [34,'한 발로 설 때<br>가장 높아요','디딘 다리가 곧게 서면서 골반이 올라가요.'],
 [null,'한 바퀴에 두 번<br>오르내려요','한 걸음에 한 번씩이에요. 책에서는 모두 약 4.5cm 움직인다고 해요.'],
 [null,'휴대폰은 이 움직임으로<br>걸음을 세요','주머니나 허리의 휴대폰이 오르내림을 느껴서 한 걸음씩 세요.']]},
@@ -3885,7 +3885,10 @@ async function load3() {
       mat = Object.fromEntries(el.model.materials.map(m => [m.name, m])); paint(); ready = true; draw();
       fit();
     });
-    el.addEventListener('camera-change', () => is3() && over());
+    el.addEventListener('camera-change', e => {
+      if (e.detail.source === 'user-interaction') for (const b of $('lnVw').children) b.setAttribute('aria-pressed', false);   // 손으로 돌리면 고른 방향이 아님
+      if (is3()) over();
+    });
   } catch {} finally { loading = false; }
 }
 // 카메라 자리는 모형이 화면에 그려진 뒤에야 맞음(폰마다 늦기가 다름) → 처음 뜰 때·방향이나 크기가 바뀔 때 60프레임 동안 선을 다시 맞춤

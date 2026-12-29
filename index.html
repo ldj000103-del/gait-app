@@ -221,7 +221,7 @@
   .lnFar { opacity:.6; filter:brightness(.5); }   /* 수업 뒤쪽 다리: 밝은 화면은 회색, 어두운 화면은 흐리게 (홈 거울·걸음걸이 탭은 그대로) */
   @media (prefers-color-scheme: dark) { .lnFar { opacity:.32; filter:none; } }
   /* 3D 수업 7개 (디자인 팀 12/29): .d3 = 3D 수업, .ok3 = 모형이 준비됨. 준비 전·실패하면 뼈 그림(#lnBig)이 그대로 보임 */
-  #lnBox { position:relative; } #lnBox.d3 { height:165px; } #lnBox.d3 #lnBig { height:165px; max-height:none; } .ok3 #lnBig { visibility:hidden; }
+  #lnBox { position:relative; } #lnBox.d3 { height:165px; } #lnBox.d3 #lnBig { height:165px; max-height:none; } .ok3 #lnBig { visibility:hidden; } .ok3 .ln2 { display:none; }
   #lnBox model-viewer { position:absolute; inset:0; width:100%; height:100%; background:none; --poster-color:transparent; --progress-bar-height:0px; } #lnBox model-viewer i { width:0; height:0; }
   #spLesson:not(.ok3) :is(#lnBox model-viewer, #lnOv, #lnVw, .ln3) { display:none; } #spLesson:not(.ok3) #lnBox model-viewer { display:block; visibility:hidden; pointer-events:none; }
   #lnOv { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; } #lnOv text { fill:var(--sub); font-size:12px; } #lnOv .b { fill:var(--accent); font-size:22px; font-weight:700; } #lnOv .l { stroke:var(--accent); stroke-width:2; fill:none; } #lnOv .d { stroke:var(--sub); stroke-dasharray:4 3; fill:none; }
@@ -232,7 +232,7 @@
   @media (prefers-color-scheme: dark) { .lnFt .lnN { background:#fff; color:#000; } }
   @media (max-height:700px) { #lnBig { max-height:19vh; } #lnCv { max-height:12vh; } .lnFig { margin-top:6px; padding:4px 8px; } .lnSl button, .lnSl input { height:36px; }
     #spLesson { overflow-y:auto; } #spLesson:not([hidden]) { display:block; } #spLesson .lnTx { overflow:visible; }
-    .lnFt { position:sticky; bottom:0; padding:6px 16px 10px; background:var(--bg); } }   /* 낮은 화면: 그림과 글을 한 덩어리로 스크롤, 아래 버튼은 붙어 있음 (디자인 팀) */
+    .lnFt { position:sticky; bottom:0; padding:6px 16px 10px; background:var(--bg); box-shadow:0 62px 0 var(--bg); } }   /* 낮은 화면: 그림과 글을 한 덩어리로 스크롤, 아래 버튼은 붙어 있음 (디자인 팀) */
   .wkcard { display:block; width:100%; text-align:left; color:var(--ink); font-weight:400; cursor:pointer; }
   #wkDots { display:grid; grid-template-columns:repeat(7, 1fr); margin:10px 0 2px; text-align:center; font-size:.75rem; color:var(--sub); }
   #wkDots i { display:flex; justify-content:center; gap:2px; height:8px; margin-top:4px; } #wkDots b { width:6px; height:6px; border-radius:50%; }
