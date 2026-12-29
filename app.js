@@ -1033,7 +1033,7 @@ function openFeedback() {
 $('fbBtn').addEventListener('click', openFeedback);
 
 // ── 처음 시작할 때 동의 ──
-const APP_VERSION = 'v252';
+const APP_VERSION = 'v253';
 let consent = store.get('consent', null);
 function showConsent() {
   document.body.classList.add('needConsent');
@@ -3756,7 +3756,8 @@ const TOC=[['걸음의 기본',[['한 걸음, 두 걸음, 한 바퀴','a'],['디
 ['걸음을 비교하는 법',[['빨리 걸으면 무엇이 달라질까','f'],['신발 바꾸기 전과 후, 똑같이 찍기','s'],['숫자가 잴 때마다 다른 까닭','n']]]];
 const ORDER=['a','b','c','k','t','h','d','v','r','f','s','n'];
 const seen = () => new Set(store.get('learnSeen', [])), name = k => TOC.flatMap(x => x[1]).find(x => x[1] === k)[0], chap = k => TOC.findIndex(x => x[1].some(y => y[1] === k)) + 1;
-const at = (q, k) => perryAt(((q % 100) + 100) % 100, k + 1);            // 시안 순서 k: 1 넓적다리 2 무릎 3 발목
+// 시안 순서 k: 1 넓적다리 2 무릎 3 발목. 3D 수업에서는 모형과 같은 매끄러운 곡선(legs.json, 책의 점을 모두 지남), 나머지 수업·다른 화면은 perryAt 그대로
+const at = (q, k) => { q = ((q % 100) + 100) % 100; const A = V3[cl] && G3 && (k === 1 ? G3.thigh : k === 2 ? G3.curve : null); if (!A) return perryAt(q, k + 1); const j = Math.floor(q); return A[j] + (A[j + 1] - A[j]) * (q - j); };
 function leg(h, q) {
   const t = at(q, 1), k = at(q, 2), an = at(q, 3), f = bvec('side', 'femur', 'hipR', 'knee'), s = bvec('side', 'shank', 'knee', 'ankle');
   const rf = 90 - t - sdeg(...f), rs = 90 - (t - k) - sdeg(...s), kn = add(h, rot(f, rf)), a = add(kn, rot(s, rs));
@@ -3790,6 +3791,11 @@ function prints(){return[0,1,2,3].map(j=>`<ellipse cx="${40+j*80}" cy="${j%2?48:
 function mine(q){const f=j=>Y(at(j-4,2)*.72+2);return curve(q)+path(f,'stroke-dasharray="4 3" opacity=".6"')+tt(X(16),16,'점선: 예시 (내 값 아님)')}
 function same(){return['걷는 길','빠르기','옷','카메라 자리'].map((t,j)=>`<rect x="${10+j*76}" y="12" width="72" height="28" rx="8" fill="var(--accent)" opacity=".14"/><text x="${46+j*76}" y="31" font-size="12" text-anchor="middle" fill="var(--ink)">${t}</text>`).join('')+tt(160,56,'똑같이')+`<rect x="112" y="62" width="96" height="26" rx="8" fill="none" stroke="var(--accent)" stroke-width="2"/><text x="160" y="80" font-size="12" font-weight="700" text-anchor="middle" fill="var(--accent)">신발만 다르게</text>`}
 function vary(){return`<line x1="20" x2="300" y1="42" y2="42" stroke="var(--sub)" stroke-dasharray="4 3"/>`+[8,-10,4,14,-6,-13,6,-3].map((d,j)=>`<circle cx="${38+j*35}" cy="${42-d}" r="5" fill="var(--accent)"/>`).join('')+tt(160,86,'같은 사람을 여러 번 쟀을 때 (예시)')}
+// 3D 수업 7개의 보는 방향 [이름, 카메라, 보는 점] (디자인 팀 12/29 시안 dist/교육시안/make3d.py). 숫자 수업 5개(d v r f s)는 뼈 그림 그대로
+const M = '0m 0.48m 0m', V0 = [['옆', '-90deg 86deg 3.15m', M], ['비스듬히', '-35deg 82deg 2.85m', M], ['앞', '0deg 86deg 2.85m', M]];
+const V3 = { a: V0, b: V0, c: V0, t: V0, k: [...V0, ['무릎', '-70deg 86deg 1.5m', '0m 0.47m 0.02m']], h: [V0[2], ['골반', '0deg 88deg 1.3m', '0m 0.86m 0m'], V0[0]], n: [V0[0], ['비스듬히', '-45deg 86deg 2.85m', M], V0[2]] };
+let mv = null, G3 = null, ready = false, loading = false, mat = {};
+const is3 = () => ready && V3[cl];
 const P20='Perry 『Gait Analysis』 20장';
 const LS={
 t:{g:thigh,lab:3,src:'Perry 『Gait Analysis』 6장·9장. 각도는 수직선에서 잰 값이에요',s:[[1,'발이 닿을 때는<br>허벅지가 앞에 있어요','똑바로 선 선에서 앞으로 약 20° 나가 있어요.'],
@@ -3797,7 +3803,7 @@ t:{g:thigh,lab:3,src:'Perry 『Gait Analysis』 6장·9장. 각도는 수직선�
 [40,'그다음 뒤로<br>약 20° 젖혀져요','몸이 발보다 앞으로 나가면서 허벅지가 뒤에 남아요. 이만큼이 걸음 길이에 더해져요.'],
 [79,'다시 앞으로 보내<br>다음 걸음을 준비해요','발을 옮길 때는 앞으로 약 25°까지 나가요.'],
 [null,'앞뒤로 움직인 만큼<br>걸음 길이가 돼요','허벅지가 뒤로 덜 가면 걸음도 짧아져요. 옆모습 영상에서 내 허벅지 각도를 볼 수 있어요.']]},
-h:{g:height,lab:4,src:'Perry 『Gait Analysis』 7장. 곡선은 높낮이의 때를 보여 주는 모양 그림이에요',s:[[6,'두 발이 닿을 때<br>가장 낮아요','두 다리가 앞뒤로 벌어져서 골반이 내려와요.'],
+h:{g:height,lab:4,src:'Perry 『Gait Analysis』 7장<span class="ln3"> · 다리 각도는 이 높이에 맞춘 근사</span>',s:[[6,'두 발이 닿을 때<br>가장 낮아요','두 다리가 앞뒤로 벌어져서 골반이 내려와요.'],
 [34,'한 발로 설 때<br>가장 높아요','디딘 다리가 곧게 서면서 골반이 올라가요.'],
 [null,'한 바퀴에 두 번<br>오르내려요','한 걸음에 한 번씩이에요. 책에서는 모두 약 4.5cm 움직인다고 해요.'],
 [null,'휴대폰은 이 움직임으로<br>걸음을 세요','주머니나 허리의 휴대폰이 오르내림을 느껴서 한 걸음씩 세요.']]},
@@ -3822,7 +3828,7 @@ s:{g:same,cta:1,src:'Perry 『Gait Analysis』 17장·20장',s:[[null,'신발만
 [null,'영상 2개를<br>나란히 보세요','무엇이 얼마나 달라졌는지만 보여 드려요. 어느 신발이 더 좋다는 뜻은 아니에요.']]},
 n:{g:vary,src:P20,s:[[null,'같은 사람도 걸음은<br>매번 조금씩 달라요','걸음에는 자연스러운 흔들림이 있어요. 똑같이 걸으려고 해도 숫자가 딱 맞지 않아요.'],
 [null,'재는 방법에서도<br>차이가 생겨요','카메라 각도, 옷, 밝기, 휴대폰을 둔 곳이 바뀌면 숫자도 달라질 수 있어요.',vary,'Perry 『Gait Analysis』 17장'],
-[6,'카메라가 비스듬하면<br>덜 굽어 보여요','책의 예에서는 다리가 45° 돌아가 있으면, 30° 굽은 무릎이 약 20°로 찍혔어요. 다른 날 찍을 때도 카메라를 같은 자리에 두세요.',vary,'Perry 『Gait Analysis』 17장'],
+[79,'카메라가 비스듬하면<br>덜 굽어 보여요','<span class="ln3">모형을 돌려 보세요. </span>책의 예에서는 다리가 45° 돌아가 있으면, 30° 굽은 무릎이 약 20°로 찍혔어요. 다른 날 찍을 때도 카메라를 같은 자리에 두세요.',vary,'Perry 『Gait Analysis』 17장'],
 [null,'한 번보다 여러 번의<br>흐름을 보세요','기록 탭에서 같은 조건으로 잰 것끼리 보세요. 아프거나 걷기 불편하면 숫자와 상관없이 전문가와 상의하세요.']]},
 a:{g:steps,src:'Perry 『Gait Analysis』 1장',s:[[0,'걸음은 발이 닿을 때<br>시작해요','흰 발이 바닥에 닿는 이 순간이 시작점이에요. 아래 막대를 밀면 걸음이 천천히 넘어가요.'],
 [50,'반대쪽 발이 닿으면<br>한 걸음','흰 발이 닿고 나서 회색 발이 닿을 때까지가 한 걸음이에요.'],
@@ -3837,8 +3843,8 @@ c:{g:scenes,src:'Perry 『Gait Analysis』 2장. 장면 이름은 앱에서 쓰�
 [31,'3~4 장면<br>한 발로 버티기','반대쪽 발이 떠 있는 동안 한 발로 몸을 받쳐요. 몸이 그 발 위를 지나 앞으로 나가요.'],
 [70,'5~8 장면<br>다리 보내기','발가락을 떼고, 무릎을 굽혀 다리를 앞으로 보내요. 끝에는 무릎을 펴서 다음에 디딜 준비를 해요.'],
 [null,'직접 넘겨 보세요','막대를 밀면서 장면 이름을 확인해 보세요. 내 옆모습 영상도 같은 8장면으로 나눠서 보여 드려요.']]},
-k:{g:curve,lab:1,cta:1,src:'Perry 『Gait Analysis』 9장 각도 표를 이어 그림',s:[[null,'무릎은<br>두 번 굽어요','아래 막대를 밀면 걸음이 천천히 넘어가요. 그래프에 봉우리가 두 개 보이죠? 작은 것과 큰 것, 하는 일이 서로 달라요.'],
-[6,'첫 번째는 충격을<br>줄이려고','발을 디디면 몸무게가 확 실려요. 무릎이 약 16° 굽으면서 받아 내고, 허벅지 앞 대퇴사두근이 더 굽지 않게 붙잡아요.'],
+k:{g:curve,lab:1,cta:1,src:'Perry 『Gait Analysis』 9장 각도 표를 이어 그림<span class="ln3"> · 발 높이는 근사</span>',s:[[null,'무릎은<br>두 번 굽어요','아래 막대를 밀면 걸음이 천천히 넘어가요. 그래프에 봉우리가 두 개 보이죠? 작은 것과 큰 것, 하는 일이 서로 달라요.<span class="ln3"> 모형은 손가락으로 돌려 볼 수 있어요.</span>'],
+[6,'첫 번째는 충격을<br>줄이려고','발을 디디면 몸무게가 확 실려요. 무릎이 약 16° 굽으면서 받아 내고, 허벅지 앞 대퇴사두근이 더 굽지 않게 붙잡아요.<span class="ln3"> 빨간 곳이 그 근육이에요.</span>'],
 [40,'그다음엔 다시 펴져요','몸이 발 위를 지나가는 동안 무릎이 약 3°까지 펴져요. 그래서 한 발로도 편하게 버틸 수 있어요.'],
 [67,'두 번째는 발끝이<br>걸리지 않으려고','발을 앞으로 옮길 때는 약 60°까지 굽어요. 다리가 짧아져서 발끝이 바닥에 걸리지 않아요.'],
 [null,'이제 내 무릎을<br>볼 차례예요','옆모습을 10초 찍으면 내 그래프를 이 그래프와 나란히 볼 수 있어요. 사람마다 조금씩 다르고, 이 그래프는 비교해 보는 기준일 뿐 좋고 나쁨을 판정하지 않아요.']]}};
@@ -3850,16 +3856,86 @@ function toc() {
 }
 let cl = 'a', S = LS.a.s, i = 0, q = 0, last = 0, play = false, goal = null, raf = 0;
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-function open_(k) { cl = k; S = LS[k].s; i = 0; q = S[0][0] ?? 0; if (subOpen !== 'spLesson') openSub('spLesson'); $('lnT').textContent = `${chap(k)}장 · ${name(k)}`; show(); }   // 제목은 연 뒤에 넣어 용어 밑줄이 안 붙게
+function open_(k) {
+  cl = k; S = LS[k].s; i = 0; q = S[0][0] ?? 0; if (subOpen !== 'spLesson') openSub('spLesson'); $('lnT').textContent = `${chap(k)}장 · ${name(k)}`;   // 제목·보는 방향은 연 뒤에 넣어 용어 밑줄이 안 붙게
+  $('lnVw').innerHTML = (V3[k] || []).map(v => `<button>${v[0]}</button>`).join('');
+  $('lnBox').classList.toggle('d3', !!V3[k]); if (V3[k]) load3(); view(0); show();
+}
+// 3D 모형(legs.glb): 처음 3D 수업을 열 때 한 번만 받아 만들고 계속 다시 씀. 못 받으면 뼈 그림 그대로, 다음에 열 때 다시 시도
+const box = $('lnBox'), ov = $('lnOv');
+async function load3() {
+  if (mv || loading) return;
+  loading = true;
+  const dir = 'assets/exercise3d/', lib = 'vendor/model-viewer-4.4.0.min.js';
+  try {
+    mvReady ??= import('./vendor/model-viewer-4.4.0.min.js').catch(e => { mvReady = null; throw e; });
+    exCache([lib, dir + 'legs.json', dir + 'legs.glb']);
+    // 파일은 직접 받아서 넘김: model-viewer는 한 번 실패한 주소를 기억해 다시 받지 않음
+    const get = f => fetch(dir + f).then(r => { if (!r.ok) throw new Error(f); return r; });
+    const [g, glb] = await Promise.all([get('legs.json').then(r => r.json()), get('legs.glb').then(r => r.blob()), mvReady]);
+    G3 = g;
+    const src = URL.createObjectURL(glb);
+    $('lnBig').insertAdjacentHTML('afterend', `<model-viewer src="${src}" alt="골반과 두 다리 뼈가 걷는 3D 모형. 손가락으로 돌려 볼 수 있어요" camera-controls touch-action="pan-y" disable-pan disable-zoom interaction-prompt="none" camera-orbit="-90deg 86deg 3.15m" camera-target="${M}" field-of-view="22deg" min-field-of-view="10deg" exposure="1.05" shadow-intensity="0.6" environment-image="neutral">${['hip', 'knee', 'ankle', 'hr', 'hl', 'lo', 'hi'].map(n => `<i slot="hotspot-${n}" data-position="0 0 0" data-normal="0 1 0"></i>`).join('')}</model-viewer>`);
+    const el = mv = box.querySelector('model-viewer');
+    view(+(cl === 'n' && i === 2));
+    el.addEventListener('error', () => { if (mv !== el) return; URL.revokeObjectURL(src); el.remove(); mv = null; ready = false; if (subOpen === 'spLesson') draw(); });
+    el.addEventListener('load', async () => {
+      URL.revokeObjectURL(src);
+      el.play(); await el.updateComplete; el.pause();                      // 한 번 재생했다 멈춰야 currentTime으로 움직임
+      mat = Object.fromEntries(el.model.materials.map(m => [m.name, m])); paint(); ready = true; draw();
+      fit();
+    });
+    el.addEventListener('camera-change', () => is3() && over());
+  } catch {} finally { loading = false; }
+}
+// 카메라 자리는 모형이 화면에 그려진 뒤에야 맞음(폰마다 늦기가 다름) → 처음 뜰 때·방향이나 크기가 바뀔 때 60프레임 동안 선을 다시 맞춤
+let fitN = 0;
+function fit() { const on = fitN > 0; fitN = 60; if (!on) requestAnimationFrame(refit); }
+function refit() { if (!is3() || subOpen !== 'spLesson') { fitN = 0; return; } over(); if (--fitN > 0) requestAnimationFrame(refit); }
+function view(j) {
+  const v = V3[cl]?.[j]; if (!v) return;
+  fit();
+  if (mv) { mv.cameraOrbit = v[1]; mv.cameraTarget = v[2]; if (calm()) mv.updateComplete.then(() => mv?.jumpCameraToGoal()); }
+  [...$('lnVw').children].forEach((b, n) => b.setAttribute('aria-pressed', n === j));
+}
+$('lnVw').addEventListener('click', e => { const b = e.target.closest('button'); if (b) view([...$('lnVw').children].indexOf(b)); });
+const dk = matchMedia('(prefers-color-scheme: dark)'), paint = () => mat.plate?.pbrMetallicRoughness.setBaseColorFactor(dk.matches ? [.05, .07, .065, 1] : [.55, .6, .58, 1]);
+dk.addEventListener('change', paint);
+new ResizeObserver(fit).observe(box);
+const spot = n => { const p = mv.queryHotspot('hotspot-' + n).canvasPosition; return [p.x, p.y]; };
+const pick = (A, q) => { const x = ((q % 100 + 100) % 100) / 2, j = Math.floor(x); return A[j].map((v, n) => v + (A[j + 1][n] - v) * (x - j)); };
+function pose() {
+  const H = cl === 'h', A = G3[H ? 'height' : 'walk'];
+  mv.currentTime = Math.min(4.999, q / 20) + (H ? 5.5 : 0);                // 한 파일에 걷기(0~5초)와 골반 높이 동작(5.5~10.5초)이 이어져 있음
+  const P = { lo: G3.lo, hi: G3.hi, hip: pick(A.hip, q), knee: pick(A.knee, q), ankle: pick(A.ankle, q), hr: pick(A.heel, q), hl: pick(A.heel, q + 50).map((v, n) => n ? v : -v) };
+  for (const n in P) mv.updateHotspot({ name: 'hotspot-' + n, position: P[n].join(' ') });
+  const u = Math.max(0, Math.min(1, q >= 88 ? (q - 88) / 4 : (17 - q) / 4));   // 넓은근: Perry 9장 90~15%, 무릎 수업에서만
+  mat.vasti.pbrMetallicRoughness.setBaseColorFactor(cl === 'k' ? [.55 + .17 * u, .30 - .27 * u, .26 - .24 * u, .16 + .76 * u] : [0, 0, 0, 0]);
+}
+function over() {
+  const W = ov.clientWidth, X = W - 86, h = spot('hip'), k = spot('knee');
+  const ln = (a, b, c = 'l') => `<line class="${c}" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`, tx = (x, y, t, c = '') => `<text x="${x}" y="${y}" class="${c}">${t}</text>`;
+  let o = '';
+  if (cl === 'k') o = `<circle class="l" cx="${k[0]}" cy="${k[1]}" r="17"/>` + ln([k[0] + 17, k[1]], [X - 6, k[1]]) + tx(X, k[1] - 14, '무릎 굽힘') + tx(X, k[1] + 9, Math.round(at(q, 2)) + '°', 'b');
+  if (cl === 't') { const t = at(q, 1); o = ln(h, [h[0], h[1] + 84], 'd') + ln(h, k) + tx(X, h[1] + 42, '허벅지 기울기') + tx(X, h[1] + 66, Math.abs(t) < 1.5 ? '똑바로' : (t > 0 ? '앞 ' : '뒤 ') + Math.round(Math.abs(t)) + '°', 'b'); }
+  if (cl === 'h') { const y = h[1], a = spot('lo')[1], b = spot('hi')[1]; o = ln([92, a], [X - 6, a], 'd') + ln([92, b], [X - 6, b], 'd') + ln([92, y], [X - 6, y]) + tx(X, b - 4, '가장 높을 때') + tx(X, Math.max(a + 12, b + 12), '가장 낮을 때'); }
+  if (cl === 'a') for (const [n, c] of [['hr', 0], ['hl', 50]]) { const d = Math.min(Math.abs(q - c), Math.abs(q - c - 100)); if (d < 5) { const p = spot(n); o += `<circle class="l" cx="${p[0]}" cy="${p[1]}" r="${12 + d * 2}" opacity="${1 - d / 5}"/>`; } }
+  if (cl === 'n' && i === 2) { const a = spot('ankle'), g = (p, r) => Math.atan2(r[0] - p[0], r[1] - p[1]) * 180 / Math.PI, z = Math.round(Math.abs(g(h, k) - g(k, a))); o = ln(h, k) + ln(k, a) + tx(X, k[1] - 46, '실제 무릎') + tx(X, k[1] - 24, Math.round(at(q, 2)) + '°', 'b') + tx(X, k[1] + 8, '이 화면에서는') + tx(X, k[1] + 30, '약 ' + z + '°', 'b'); }
+  ov.innerHTML = o;
+}
 const pb = () => { $('lnPl').textContent = play ? '❚❚' : '▶'; $('lnPl').setAttribute('aria-label', play ? '멈추기' : '걷기 재생'); };
-function draw() { $('lnBig').innerHTML = BONE_DEFS + fig(112, q, LS[cl].lab); if (document.activeElement !== $('lnRg') || play) $('lnRg').value = q; $('lnCv').innerHTML = (S[i][3] ?? LS[cl].g)(q); }
+function draw() {
+  $('spLesson').classList.toggle('ok3', !!is3()); $('lnKind').textContent = is3() ? '3D 모형' : '뼈 그림';
+  if (is3()) { pose(); over(); } else $('lnBig').innerHTML = BONE_DEFS + fig(112, q, LS[cl].lab);
+  if (document.activeElement !== $('lnRg') || play) $('lnRg').value = q; $('lnCv').innerHTML = (S[i][3] ?? LS[cl].g)(q); }
 function show() {
   const end = i === S.length - 1, cta = LS[cl].cta;
   $('lnBar').innerHTML = S.map((_, j) => `<i class="${j <= i ? 'on' : ''}"></i>`).join('');
-  $('lnTx').innerHTML = `<span class="lnNo">${i + 1} / ${S.length}</span><h3>${S[i][1]}</h3><p>${S[i][2]}</p><p class="lnSrc">출처: ${S[i][4] ?? LS[cl].src}<br>뼈 그림: BodyParts3D·Z-Anatomy 모델로 만듦 (CC BY-SA) · <a href="#" data-bonesrc>출처 보기</a></p>`;
+  $('lnTx').innerHTML = `<span class="lnNo">${i + 1} / ${S.length}</span><h3>${S[i][1]}</h3><p>${S[i][2]}</p><p class="lnSrc">출처: ${S[i][4] ?? LS[cl].src}${cl === 'k' ? ' · ' : '<br>'}<span id="lnKind"></span>: BodyParts3D·Z-Anatomy 모델로 만듦 (CC BY-SA) · <a href="#" data-bonesrc>출처 보기</a></p>`;
   markTerms($('lnTx')); $('lnTx').scrollTop = 0; $('spLesson').scrollTop = 0;
   $('spLesson').querySelector('.lnN').textContent = !end ? '다음' : cta ? '내 걸음 비춰 보기' : cl === ORDER.at(-1) ? '차례로 돌아가기' : '다음 수업';
   const p = $('spLesson').querySelector('.lnP'); p.textContent = end && cta ? '다음 수업' : '이전'; p.style.visibility = i || (end && cta) ? '' : 'hidden';
+  if (cl === 'n') view(+(i === 2));                                        // 카메라 각도 이야기(3장)만 비스듬히로 시작
   goal = S[i][0]; play = goal == null && !calm(); if (calm() && goal != null) { q = goal; goal = null; }   // 움직임 줄이기: 저절로 움직이지 않음
   pb(); draw(); loop();
 }
