@@ -1034,7 +1034,7 @@ function openFeedback() {
 $('fbBtn').addEventListener('click', openFeedback);
 
 // ── 처음 시작할 때 동의 ──
-const APP_VERSION = 'v257';
+const APP_VERSION = 'v258';
 let consent = store.get('consent', null);
 function showConsent() {
   document.body.classList.add('needConsent');
