@@ -165,7 +165,7 @@ $('act').value = store.get('act', 'auto');
 // 위치기반서비스 이용 동의 (위치정보법 제19조): GPS를 쓰는 측정에만 필요, 체크를 풀면 철회
 // 위치 약관이 바뀌면 이미 동의한 사람에게만 앱을 열 때 안내 (재동의 아님). '약관 보기'나 '닫기'를 누르면 다시 안 뜸.
 // 새로 동의하는 사람은 지금 약관을 보고 동의하니 본 것으로 둠. 다음 개정 땐 날짜·문구만 바꿈
-const LOC_TERMS = '2026-11-05';
+const LOC_TERMS = '2027-01-05';
 $('locOk').checked = !!store.get('locConsent', null);
 $('locOk').addEventListener('change', () => {
   if (!$('locOk').checked) { $('locOk').checked = true; return openLocOff(); }   // 확인 전까지는 동의 그대로. 판을 그냥 닫아도 아무것도 안 바뀜
@@ -198,13 +198,13 @@ function changeNote(id, seenKey, date, text, href, view) {
   });
 }
 if (store.get('locConsent', null) && store.get('locTermsSeen', null) !== LOC_TERMS)
-  changeNote('locNote', 'locTermsSeen', LOC_TERMS, '휴대폰의 Google 백업이 켜져 있으면 경로도 본인 계정 백업에 저장될 수 있다는 내용을 약관 3번에 적었어요. 운영자는 볼 수 없어요.', 'location-terms.html', '약관 보기');
+  changeNote('locNote', 'locTermsSeen', LOC_TERMS, '설치형 앱 0.19부터는 경로를 Google 백업에 넣지 않는다는 내용으로 약관 3번을 바꿔요 (2027년 1월 5일 시행).', 'location-terms.html', '약관 보기');
 // 처리방침 10번 "바꾸면 앱에 미리 알립니다". 바꿀 때마다 새 값. 익명 결과 전송 동의자에게는 수집 항목이 바뀐 안내를, 나머지 동의자에게는 지난 안내(사진 첨부)를
-const PRIV_DATE = '2026-11-05-summary';
+const PRIV_DATE = '2027-01-05-backup';
 const SUMMARY_FROM = Date.parse('2026-11-05T00:00:00+09:00');   // 측정 요약값 전송 시작 = 처리방침 시행일. 문서와 판이 먼저 나가고 이 날부터 보냄 (법률 검토 42번)
 const privSeen = store.get('privSeen', null), cons = store.get('consent', null), seenPriv = d => privSeen >= d;   // 값 앞이 날짜라 글자 비교 = 날짜 비교, 못 본 안내만 골라 함께 보여 줌
-{ const summary = cons && !cons.share && !seenPriv(PRIV_DATE) ? '익명 결과에 보낼 수 있는 항목을 처리방침에 보탰어요. 결과 보내기에 동의하지 않았다면 달라지는 것은 없어요. ' : '';   // 전송 동의자에게는 안내 대신 재동의 판 (openSumSheet)
-  const backup = cons && !seenPriv(PRIV_DATE) ? '휴대폰의 Google 백업이 켜져 있으면 설치형 앱의 측정 기록과 경로가 본인 계정 백업에 저장될 수 있다는 내용을 처리방침에 적었어요. 운영자는 볼 수 없어요 (2026년 11월 5일 시행). ' : '';   // 모든 동의자에게 (검수팀)
+{ const summary = cons && !cons.share && !seenPriv('2026-11-05-summary') ? '익명 결과에 보낼 수 있는 항목을 처리방침에 보탰어요. 결과 보내기에 동의하지 않았다면 달라지는 것은 없어요. ' : '';   // 전송 동의자에게는 안내 대신 재동의 판 (openSumSheet)
+  const backup = cons && !seenPriv(PRIV_DATE) ? '설치형 앱 0.19부터는 기록이 Google 백업과 새 휴대폰 옮기기에 들어가지 않아요. 새 휴대폰으로 바꾸면 기록이 따라가지 않아요 (2027년 1월 5일 시행). ' : '';   // 모든 동의자에게 (검수팀)
   const photoLoc = seenPriv('2026-11-02-photo') ? '' : '결과 카드에 넣는 사진과, 위치 동의를 해제할 때 경로를 지우는 내용을 처리방침에 보탰어요. 이 내용으로 운영자가 새로 받는 정보는 없어요. ';
   const actKind = cons?.share && !seenPriv('2026-11-02-activity') ? '익명 결과 항목에 활동 종류(걷기·달리기·계단·오르막과 내리막 등)를 적었어요. 그동안 함께 보내던 값인데 안내에 빠져 있었어요. 원하지 않으면 화면 아래 ‘동의 변경’에서 끌 수 있어요 (2026년 11월 2일 시행). ' : '';   // 익명 전송 동의자만 (법률 검토 34번)
   const metro = cons?.share && !seenPriv('2026-10-31-metro') ? '익명 결과에 측정하는 동안 켜 둔 박자 소리 빠르기(걸음/분)도 함께 보내요. 원하지 않으면 화면 아래 ‘동의 변경’에서 끌 수 있어요 (2026년 10월 31일 시행). ' : '';   // 익명 전송 동의자만 (법률 검토 33번)
@@ -1034,7 +1034,7 @@ function openFeedback() {
 $('fbBtn').addEventListener('click', openFeedback);
 
 // ── 처음 시작할 때 동의 ──
-const APP_VERSION = 'v256';
+const APP_VERSION = 'v257';
 let consent = store.get('consent', null);
 function showConsent() {
   document.body.classList.add('needConsent');
@@ -3721,7 +3721,7 @@ async function renderAuto() {
   if (st.on && !st.running) try { await AR.enable(); } catch {}            // 휴대폰을 껐다 켜면 서비스가 없음 → 앱을 열 때 다시 켬
   $('autoOn').checked = st.on; $('autoOn').disabled = !st.supported;
   let np = {}; if (st.on) try { np = await Native.checkPermissions(); } catch {}
-  $('autoState').textContent = !st.supported ? '이 휴대폰에는 걷기를 알아채는 센서가 없어 쓸 수 없어요.' : st.on && np.notifications && np.notifications !== 'granted' ? '켜져 있어요. 알림이 꺼져 있어 휴대폰 위쪽 알림이 보이지 않아요. 끌 때는 여기서 꺼 주세요.' : st.on ? '켜져 있어요. 휴대폰 위쪽 알림의 [끄기]로도 끌 수 있어요.' : '걸으면 저절로 재요. 위치는 쓰지 않아요.';   // 나중에 알림을 끈 경우 (검수팀)
+  $('autoState').textContent = !st.supported ? '이 휴대폰에는 걷기를 알아채는 센서가 없어 쓸 수 없어요.' : st.on && np.notifications && np.notifications !== 'granted' ? '켜져 있어요. 알림이 꺼져 있어 휴대폰 위쪽 알림이 보이지 않아요. 끌 때는 여기서 꺼 주세요.' : st.on ? '켜져 있어요. 휴대폰 위쪽 알림의 [끄기]로도 끌 수 있어요. 휴대폰을 껐다 켜면 멈추고, 앱을 한 번 열면 다시 켜져요.' : '걸으면 저절로 재요. 위치는 쓰지 않아요.';   // 나중에 알림을 끈 경우 (검수팀)
   $('autoShareBox').hidden = !st.on;
   $('autoRowTxt').textContent = !st.supported ? '이 휴대폰은 지원 안 함' : st.on ? '켜짐' : '꺼짐';
   $('autoS1').checked = $('autoS2').checked = !!consent?.autoShare;
@@ -3736,6 +3736,7 @@ function openAutoSheet() {
       <li>화면이 꺼져 있어도 휴대폰 움직임 센서로 걷기를 알아채, 측정을 저절로 시작하고 끝내요.</li>
       <li>위치(GPS)는 쓰지 않아요. 그래서 자동 측정에는 거리·속도·경로가 없어요.</li>
       <li>켜져 있는 동안 휴대폰 위쪽에 알림이 떠 있어요. 알림의 [끄기]나 설정에서 언제든 끌 수 있어요.</li>
+      <li>휴대폰을 껐다 켜면 멈춰요. 앱을 한 번 열면 다시 켜져요.</li>
       <li>자동으로 잰 기록은 이 휴대폰에 저장되고, 기록 목록에 '자동' 표시가 붙어요.</li></ul>
     <label class="chk" style="justify-content:flex-start"><input type="checkbox" id="aoS1"><span><b>[선택]</b> 자동으로 잰 결과도 익명으로 보내는 것에 동의해요</span></label>
     <div class="pcard sub">· 항목: 수동 측정과 같은 항목(케이던스, 걸음 수, 걷는 시간, 걸음 신호 규칙성, 휴대폰을 둔 곳, 경고 종류, 활동 종류, 측정 품질 정보, 나이대(10살 단위), 성별, 운영체제, 측정 날짜)에 '자동 측정' 표시를 더해요. 측정 시각·위치·이름은 받지 않아요.<br>· 목적: 자동 측정 기능 시험, 측정 정확도 개선, 익명 걸음 통계·연구. 연구 결과는 여러 사람을 모은 숫자로만 쓰고, 한 사람의 기록을 알아볼 수 있게 공개하지 않아요.<br>· 보관: 받은 날부터 3년 뒤 파기<br>· 동의하지 않아도 자동 측정은 똑같이 쓸 수 있어요. 결과가 이 휴대폰에만 남아요.</div>
