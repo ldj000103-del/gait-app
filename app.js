@@ -1033,7 +1033,7 @@ function openFeedback() {
 $('fbBtn').addEventListener('click', openFeedback);
 
 // ── 처음 시작할 때 동의 ──
-const APP_VERSION = 'v254';
+const APP_VERSION = 'v255';
 let consent = store.get('consent', null);
 function showConsent() {
   document.body.classList.add('needConsent');
@@ -1595,27 +1595,42 @@ async function shareRecord(date) {
   if (PHOTO_CARD_ACTS.includes(h.activity ?? 'walk')) return openCardMake(h);
   shareCanvas(await makeCard(h), `스텝미러로 잰 내 걸음 · https://${APP_URL}/`);
 }
-// 사진 + 숫자 띠 카드 (디자인 팀 시안 B). 사진은 메모리에서 그리기만 함: history·localStorage·익명 전송에 넣지 않음. 캔버스를 PNG로 내보내 사진의 EXIF(촬영 위치)도 안 따라옴 (법률 검토)
+// 기록 공유 카드 두 가지(사진 없음·있음, 1080×1920). 사진은 메모리에서 그리기만 함: history·localStorage·익명 전송에 넣지 않음. 캔버스를 PNG로 내보내 사진의 EXIF(촬영 위치)도 안 따라옴 (법률 검토)
 const PHOTO_CARD_ACTS = ['walk', 'run', 'easyrun', 'slowrun'];
 const cardCadName = h => { const act = h.activity ?? 'walk'; return h.segs ? `가장 긴 ${act === 'run' ? '뛰기' : '걷기'} 구간 케이던스` : act === 'walk' ? '걷기 케이던스' : act === 'slowrun' ? '조깅 케이던스' : '러닝 케이던스'; };
 const cardAcc = h => { const act = h.activity ?? 'walk'; return `측정 정확도: ${GRADE[act === 'walk' ? cadGradeOf(h) : act !== 'slowrun' && cadGradeOf(h) === 'o' ? 'o' : 'y'][1]}`; };   // 결과 화면과 같은 등급, 글자로만
 const cardPerry = cad => { const { sex } = store.get('profile', {}), norm = sex === 'm' ? 111 : sex === 'f' ? 117 : 113; return `Perry 책 평균 ${norm} · 차이 ${signed(cad - norm)}`; };
-// 사진 없는 카드 '걸음 눈금' (디자인 팀 시안 A, 12/30): 눈금 수 = 화면에 보이는 케이던스. 스토리에서 가려지는 위아래를 피해 글자는 y 300~1660. 정확도·참고값 줄은 32px 이상으로 항상 (법률 조건)
-async function drawTickCard(h) {
-  const W = 1080, H = 1920, X = 84, CX = 540, CY = 850, c = document.createElement('canvas'); c.width = W; c.height = H;
-  const g = c.getContext('2d'), F = (w, px) => `${w} ${px}px "Pretendard Variable", Pretendard, sans-serif`, sub = '#a3afab', green = '#4cc3a1';
-  const act = h.activity ?? 'walk', cad = +h.cadence.toFixed(0), name = cardCadName(h), time = h.diag?.durS ?? h.durS ?? h.activeS;
-  const cols = [h.distance && (h.distance >= 1000 ? ['거리', (h.distance / 1000).toFixed(1), 'km'] : ['거리', String(Math.round(h.distance)), 'm']),
+// 거리·페이스·시간·걸음 수 칸: 없는 값은 칸을 뺌
+const cardCols = h => {
+  const act = h.activity ?? 'walk', time = h.diag?.durS ?? h.durS ?? h.activeS;
+  return [h.distance && (h.distance >= 1000 ? ['거리', (h.distance / 1000).toFixed(1), 'km'] : ['거리', String(Math.round(h.distance)), 'm']),
     act === 'slowrun' ? h.activeS && ['조깅한 시간', (h.activeS / 60).toFixed(1), '분'] : act !== 'walk' && !h.segs && h.speed && ['페이스', paceText(h.speed), '/km'],   // 구간 기록은 결과 화면처럼 페이스를 안 보임: 거리·시간은 전체, 속도는 가장 긴 구간 값이라 서로 안 맞음
     time && ['시간', clock(time), ''], act === 'walk' && h.steps && ['걸음 수', h.steps.toLocaleString(), '걸음']].filter(Boolean);
-  const day = new Date(h.date).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' });
-  const tick = `눈금 하나가 한 걸음 · 1분에 ${cad}걸음`, ref = [act === 'walk' && cardPerry(cad), cardAcc(h)].filter(Boolean).join(' · '), foot = '스텝미러 · 참고값, 의료 진단이 아니에요';
-  await Promise.race([document.fonts?.load(F(700, 40), [day, name, tick, ref, foot, '걸음/분', ...cols.flat()].join('')).catch(() => {}), new Promise(r => setTimeout(r, 1500))]);
+};
+const cardDay = h => new Date(h.date).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' });
+const CARD_FOOT = '스텝미러 · 참고값, 의료 진단이 아니에요';
+// 두 카드가 같이 쓰는 캔버스와 글자 도구. words = 카드에 쓸 글자(글꼴을 먼저 불러옴)
+async function cardPen(words) {
+  const W = 1080, H = 1920, X = 84, F = (w, px) => `${w} ${px}px "Pretendard Variable", Pretendard, sans-serif`;
+  await Promise.race([document.fonts?.load(F(700, 40), words.flat(2).join('')).catch(() => {}), new Promise(r => setTimeout(r, 1500))]);
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'), width = (t, w, px) => { g.font = F(w, px); return g.measureText(t).width; };
   // max보다 넓으면 글자를 줄임
   const text = (t, x, y, w, px, color, align = 'left', max = W - 2 * X) => {
-    g.font = F(w, px); const m = g.measureText(t).width; if (m > max) g.font = F(w, px * max / m);
+    const m = width(t, w, px); if (m > max) g.font = F(w, px * max / m);
     g.fillStyle = color; g.textAlign = align; g.fillText(t, x, y); return Math.min(m, max);
   };
+  const cols = (list, y, sub) => list.forEach(([k, v, u], i) => {          // 항목 이름은 y, 값은 y + 76
+    const cw = (W - 2 * X) / 3, x = X + i * cw, uw = u ? width(u, 500, 32) + 8 : 0;
+    text(k, x, y, 500, 34, sub); const w = text(v, x, y + 76, 700, 68, '#fff', 'left', cw - uw - 16); text(u, x + w + 8, y + 76, 500, 32, sub);
+  });
+  return { c, g, W, H, X, width, text, cols };
+}
+// 사진 없는 카드 '걸음 눈금' (디자인 팀 시안 A, 12/30): 눈금 수 = 화면에 보이는 케이던스. 스토리에서 가려지는 위아래를 피해 글자는 y 300~1660. 정확도·참고값 줄은 32px 이상으로 항상 (법률 조건)
+async function drawTickCard(h) {
+  const act = h.activity ?? 'walk', cad = +h.cadence.toFixed(0), name = cardCadName(h), list = cardCols(h), day = cardDay(h), CX = 540, CY = 850, sub = '#a3afab', green = '#4cc3a1';
+  const tick = `눈금 하나가 한 걸음 · 1분에 ${cad}걸음`, ref = [act === 'walk' && cardPerry(cad), cardAcc(h)].filter(Boolean).join(' · ');
+  const { c, g, W, H, X, text, cols } = await cardPen([day, name, tick, ref, CARD_FOOT, '걸음/분', list]);
   g.fillStyle = '#0c1311'; g.fillRect(0, 0, W, H);
   const glow = g.createRadialGradient(CX, CY, 80, CX, CY, 760); glow.addColorStop(0, '#17342c'); glow.addColorStop(1, '#0c1311'); g.fillStyle = glow; g.fillRect(0, 0, W, H);
   text(day, CX, 340, 500, 38, sub, 'center');
@@ -1627,35 +1642,27 @@ async function drawTickCard(h) {
   text(name, CX, 735, 500, 38, sub, 'center', 540); text(String(cad), CX, 930, 800, 236, '#fff', 'center', 560); text('걸음/분', CX, 1000, 500, 42, green, 'center');
   text(tick, CX, 1330, 500, 34, sub, 'center');
   g.fillStyle = '#2c3a35'; g.fillRect(X, 1380, W - 2 * X, 2);
-  const cw = (W - 2 * X) / 3;
-  cols.forEach(([k, v, u], i) => {
-    const x = X + i * cw; g.font = F(500, 32); const uw = u ? g.measureText(u).width + 8 : 0;
-    text(k, x, 1444, 500, 34, sub); const w = text(v, x, 1520, 700, 68, '#fff', 'left', cw - uw - 16); text(u, x + w + 8, 1520, 500, 32, sub);
-  });
-  text(ref, X, 1600, 500, 32, '#d5ddda'); text(foot, X, 1652, 500, 32, sub);
+  cols(list, 1444, sub);
+  text(ref, X, 1600, 500, 32, '#d5ddda'); text(CARD_FOOT, X, 1652, 500, 32, sub);
   return c;
 }
+// 사진 넣은 카드 '내 사진 가득' (디자인 팀 시안 C, 12/30): 맨 아래 안내 줄에서 위로 쌓고, 끈 줄만큼 글자와 그늘이 내려가 사진이 더 보임
 async function drawPhotoCard(h, img, on) {
-  await Promise.race([document.fonts?.ready, new Promise(r => setTimeout(r, 1500))]);
-  const W = 1080, H = 1350, X = 60, c = document.createElement('canvas'); c.width = W; c.height = H;
-  const g = c.getContext('2d'), F = (w, px) => `${w} ${px}px "Pretendard Variable", Pretendard, sans-serif`;
-  const act = h.activity ?? 'walk', cad = h.cadence == null ? null : +h.cadence.toFixed(0), ink = '#121816', sub = '#69736f', lines = [];
-  const text = (t, x, y, font, color) => { g.font = font; g.fillStyle = color; g.fillText(t, x, y); return g.measureText(t).width; };
-  if (on.cad && cad != null) {
-    const name = cardCadName(h), acc = cardAcc(h); g.font = F(700, 34); const nameW = g.measureText(name).width; g.font = F(500, 32);   // 법률 조건이라 게시물에서도 읽히게 32px (디자인 팀)
-    if (nameW + 20 + g.measureText(acc).width <= W - 2 * X) lines.push([56, y => text(acc, X + nameW + 20, y, F(500, 32), sub) + text(name, X, y, F(700, 34), ink)]);
-    else lines.push([56, y => text(name, X, y, F(700, 34), ink)], [50, y => text(acc, X, y, F(500, 32), sub)]);   // 한 줄에 안 들어가면 나눔
-    lines.push([112, y => { const w = text(String(cad), X, y + 8, F(700, 104), ink); text('걸음/분', X + w + 14, y + 8, F(500, 34), sub); }]);
-    if (on.perry && act === 'walk') lines.push([54, y => text(cardPerry(cad), X, y, F(500, 32), ink)]);
+  const act = h.activity ?? 'walk', cad = on.cad && h.cadence >= .5 ? +h.cadence.toFixed(0) : null, name = cardCadName(h), day = cardDay(h), list = on.dist ? cardCols(h) : [], sub = '#d5ddda';
+  const ref = cad == null ? '' : [on.perry && act === 'walk' && cardPerry(cad), cardAcc(h)].filter(Boolean).join(' · ');   // 정확도는 케이던스가 보이면 항상 (법률 조건)
+  const { c, g, W, H, X, width, text, cols } = await cardPen([day, name, ref, CARD_FOOT, '걸음/분', list]);
+  const colY = cad == null ? 1484 : 1420, top = cad != null ? (list.length ? 1120 : 1310) : list.length ? colY - 64 : 1642;   // top = 날짜가 있는 맨 윗줄
+  const k = Math.max(W / img.naturalWidth, H / img.naturalHeight), sw = W / k, sh = H / k;
+  g.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, 0, 0, W, H);   // 가운데 자르기
+  const y0 = top - 360, shade = g.createLinearGradient(0, y0, 0, Math.min(top + 320, 1600));
+  shade.addColorStop(0, 'rgba(6,10,9,0)'); shade.addColorStop(.46, 'rgba(6,10,9,.62)'); shade.addColorStop(1, 'rgba(6,10,9,.86)'); g.fillStyle = shade; g.fillRect(0, y0, W, H - y0);
+  text(day, W - X, top, 500, 36, '#fff', 'right');
+  if (cad != null) {
+    text(name, X, top, 600, 38, '#fff', 'left', W - 2 * X - width(day, 500, 36) - 32);
+    const w = text(String(cad), X - 8, top + 190, 800, 220, '#fff'); text('걸음/분', X + w + 8, top + 190, 600, 46, '#7fe0c3');
+    text(ref, X, 1590, 500, 32, '#fff');
   }
-  const time = h.diag?.durS ?? h.durS ?? h.activeS;
-  const dist = [h.distance && `거리 ${h.distance >= 1000 ? `${(h.distance / 1000).toFixed(1)}km` : `${Math.round(h.distance)}m`}`, time && `시간 ${clock(time)}`].filter(Boolean).join(' · ');
-  if (on.dist && dist) lines.push([54, y => text(dist, X, y, F(500, 32), ink)]);
-  lines.push([56, y => text('스텝미러 · 참고값, 의료 진단이 아니에요', X, y + 6, F(500, 32), sub)]);   // 항상 표시
-  const band = lines.reduce((s, [lh]) => s + lh, 44) + 16, ph = H - band, k = Math.max(W / img.naturalWidth, ph / img.naturalHeight), sw = W / k, sh = ph / k;
-  g.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, 0, 0, W, ph);   // 가운데 자르기
-  g.fillStyle = '#fff'; g.fillRect(0, ph, W, band);
-  let y = ph + 44; lines.forEach(([lh, draw]) => { y += lh; draw(y - 16); });
+  cols(list, colY, sub); text(CARD_FOOT, X, 1642, 500, 32, sub);
   return c;
 }
 function openCardMake(h) {
@@ -1665,12 +1672,12 @@ function openCardMake(h) {
   $('pickList').innerHTML = `<div id="cardMake"><div id="cmPrev"></div>
     <button class="cmBtn" id="cmAdd" data-cm="add">사진 넣기 (선택)</button><input type="file" id="cmFile" accept="image/*" hidden>
     <div id="cmHas" hidden><span>사진을 넣었어요</span><button class="chip" data-cm="del">빼기</button></div><p id="cmErr" class="sub" role="alert" hidden>이 사진은 열지 못했어요. 다른 사진을 골라 주세요.</p>
-    <div id="cmSw" hidden>${sw('cad', '케이던스·정확도')}${(h.activity ?? 'walk') === 'walk' ? sw('perry', 'Perry 평균과 차이') : ''}${sw('dist', '거리·시간')}</div>
+    <div id="cmSw" hidden>${sw('cad', '케이던스·정확도')}${(h.activity ?? 'walk') === 'walk' ? sw('perry', 'Perry 평균과 차이') : ''}${sw('dist', '거리·시간 등')}</div>
     <p class="sub">사진은 이 휴대폰에서 카드를 만드는 데만 쓰고 앱 기록에 저장하지 않아요. 운영자에게 보내지 않아요. 설치형 앱에서 공유할 때 잠시 만든 파일은 다음 공유 때나 앱을 다시 열 때 지워요. 내가 공유를 고르면 고른 곳으로만 가요.</p>
     <p class="sub">다른 사람이 보이면 먼저 물어보세요. 남이 찍은 사진이나 방송·연예인 사진은 쓰지 마세요.</p>
     <p class="sub">카드 이미지에는 사진의 촬영 위치 정보를 넣지 않아요. 다만 사진 속 간판·건물로 장소를 알 수 있어요.</p>
     <p class="sub">카드에는 걸음·건강 숫자가 담겨요. 공유하면 받는 사람이나 게시물을 보는 사람이 볼 수 있고, 올린 뒤에는 회수하기 어려워요.<span id="cmHide" hidden> 숨기고 싶은 숫자는 끌 수 있어요.</span><span id="cmNoHide"> 공유하지 않으면 아무에게도 보이지 않아요.</span></p>
-    <button class="cmBtn cmGo" id="cmGo" data-cm="share" disabled>공유하기</button></div>`;
+    <div id="cmFt"><button class="cmBtn cmGo" id="cmGo" data-cm="share" disabled>공유하기</button></div></div>`;
   $('pickSheet').hidden = false; history.pushState({ pickSheet: 1 }, '');
   $('cmAdd').focus();
   cardMakeDraw();
@@ -1678,7 +1685,7 @@ function openCardMake(h) {
 async function cardMakeDraw() {
   const m = cardMake, seq = ++m.seq;
   $('cmGo').disabled = true; m.canvas = null;
-  $('cmNoHide').hidden = $('cmAdd').hidden = !!m.img; $('cmHas').hidden = $('cmSw').hidden = $('cmHide').hidden = !m.img;   // 사진 없으면 지금 카드 그대로라 끌 숫자도 없음
+  $('cmNoHide').hidden = $('cmAdd').hidden = !!m.img; $('cmHas').hidden = $('cmSw').hidden = $('cmHide').hidden = !m.img;   // 사진 없는 카드에는 끄는 스위치가 없음
   const pv = document.querySelector('[data-cmsw=perry]'); if (pv) { pv.disabled = !m.on.cad; pv.checked = m.on.cad && m.on.perry; }   // 케이던스를 끄면 평균·차이도 꺼짐
   const c = await (m.img ? drawPhotoCard(m.h, m.img, m.on) : m.h.cadence >= .5 ? drawTickCard(m.h) : makeCard(m.h));   // 케이던스가 없는 기록은 예전 카드
   if (cardMake !== m || seq !== m.seq) return;                             // 그리는 사이 스위치를 또 눌렀거나 판을 닫음
