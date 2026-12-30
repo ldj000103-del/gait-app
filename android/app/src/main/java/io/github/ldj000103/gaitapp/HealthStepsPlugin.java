@@ -12,7 +12,6 @@ import androidx.health.connect.client.aggregate.AggregateMetric;
 import androidx.health.connect.client.aggregate.AggregationResultGroupedByPeriod;
 import androidx.health.connect.client.aggregate.AggregationResult;
 import androidx.health.connect.client.records.HeartRateRecord;
-import androidx.health.connect.client.records.SleepSessionRecord;
 import androidx.health.connect.client.records.StepsRecord;
 import androidx.health.connect.client.request.AggregateRequest;
 import androidx.health.connect.client.request.AggregateGroupByPeriodRequest;
@@ -24,7 +23,6 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
-import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -38,14 +36,14 @@ import kotlin.coroutines.EmptyCoroutineContext;
 import kotlin.jvm.functions.Function2;
 import kotlinx.coroutines.BuildersKt;
 
-// 헬스 커넥트(안드로이드 공식 건강 데이터 창구)에서 걸음 수·심박수·수면 읽기
+// 헬스 커넥트(안드로이드 공식 건강 데이터 창구)에서 걸음 수·심박수 읽기
 // 삼성헬스(워치 포함) 등이 넣어 둔 값을 사용자가 허락한 것만 읽고, 휴대폰 밖으로 보내지 않음
-// JS: Capacitor.Plugins.HealthSteps.status() / request() / daily({from, to}) / sleepDaily({from, to}) / heartRate({from, to: ms})
+// JS: Capacitor.Plugins.HealthSteps.status() / request() / daily({from, to}) / heartRate({from, to: ms})
 @CapacitorPlugin(name = "HealthSteps")
 public class HealthStepsPlugin extends Plugin {
     static final String READ_STEPS = "android.permission.health.READ_STEPS";
-    static final String READ_HR = "android.permission.health.READ_HEART_RATE", READ_SLEEP = "android.permission.health.READ_SLEEP";
-    static final Set<String> PERMS = new HashSet<>(Arrays.asList(READ_STEPS, READ_HR, READ_SLEEP));
+    static final String READ_HR = "android.permission.health.READ_HEART_RATE";
+    static final Set<String> PERMS = new HashSet<>(Arrays.asList(READ_STEPS, READ_HR));
     static final String HC_PKG = "com.google.android.apps.healthdata";
     private final ActivityResultContract<Set<String>, Set<String>> contract = PermissionController.Companion.createRequestPermissionResultContract(HC_PKG);
 
@@ -63,14 +61,12 @@ public class HealthStepsPlugin extends Plugin {
         ret.put("needsUpdate", s == HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED);
         ret.put("granted", false);
         ret.put("heart", false);
-        ret.put("sleep", false);
         if (s == HealthConnectClient.SDK_AVAILABLE) {
             try {
                 HealthConnectClient c = HealthConnectClient.Companion.getOrCreate(getContext(), HC_PKG);
                 Set<String> g = await((Function2) (scope, k) -> c.getPermissionController().getGrantedPermissions((kotlin.coroutines.Continuation) k));
                 ret.put("granted", g.contains(READ_STEPS));
                 ret.put("heart", g.contains(READ_HR));
-                ret.put("sleep", g.contains(READ_SLEEP));
             } catch (Exception e) { call.reject(e.toString()); return; }
         }
         call.resolve(ret);
@@ -87,7 +83,6 @@ public class HealthStepsPlugin extends Plugin {
         JSObject ret = new JSObject();
         ret.put("granted", g.contains(READ_STEPS));
         ret.put("heart", g.contains(READ_HR));
-        ret.put("sleep", g.contains(READ_SLEEP));
         call.resolve(ret);
     }
 
@@ -106,30 +101,6 @@ public class HealthStepsPlugin extends Plugin {
                 JSObject o = new JSObject();
                 o.put("date", r.getStartTime().toLocalDate().toString());
                 o.put("steps", n == null ? 0 : n);
-                out.put(o);
-            }
-            JSObject ret = new JSObject();
-            ret.put("days", out);
-            call.resolve(ret);
-        } catch (Exception e) { call.reject(e.toString()); }
-    }
-
-    @PluginMethod
-    public void sleepDaily(PluginCall call) {   // 전날 낮 12시 ~ 그날 낮 12시의 수면 합계 = 그날 아침까지 잔 시간
-        try {
-            LocalDateTime a = LocalDate.parse(call.getString("from")).minusDays(1).atTime(12, 0), b = LocalDate.parse(call.getString("to")).atTime(12, 0);
-            HealthConnectClient c = HealthConnectClient.Companion.getOrCreate(getContext(), HC_PKG);
-            Set<AggregateMetric<?>> metrics = new HashSet<>();
-            metrics.add(SleepSessionRecord.SLEEP_DURATION_TOTAL);
-            AggregateGroupByPeriodRequest req = new AggregateGroupByPeriodRequest(metrics, TimeRangeFilter.Companion.between(a, b), Period.ofDays(1), Collections.emptySet());
-            List<AggregationResultGroupedByPeriod> rows = await((Function2) (scope, k) -> c.aggregateGroupByPeriod(req, (kotlin.coroutines.Continuation) k));
-            JSArray out = new JSArray();
-            for (AggregationResultGroupedByPeriod r : rows) {
-                Duration d = r.getResult().get(SleepSessionRecord.SLEEP_DURATION_TOTAL);
-                if (d == null || d.isZero()) continue;
-                JSObject o = new JSObject();
-                o.put("date", r.getStartTime().toLocalDate().plusDays(1).toString());
-                o.put("min", d.toMinutes());
                 out.put(o);
             }
             JSObject ret = new JSObject();

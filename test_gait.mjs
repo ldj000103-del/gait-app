@@ -2,7 +2,7 @@
 // 가짜 걷기 신호(앞뒤 3초 서 있기 포함)를 만들어 케이던스를 2% 안으로 맞히는지 확인
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { analyzeWalk, fastMinutes, withDistance, gpsSpeed, gpsDistance, guessActivity, guessPosition, routeMarks, analyzeJog, mixActivity, stairClimb, mergeWalkRun, walkRunSegs, elevation, slopeSegs, chunks, dropRoute, pruneRoutes, sumTags, noStat, gpsFast, gpsFastCheck } from './gait.js';
+import { analyzeWalk, fastMinutes, withDistance, gpsSpeed, gpsDistance, guessActivity, guessPosition, routeMarks, analyzeJog, mixActivity, stairClimb, mergeWalkRun, walkRunSegs, elevation, slopeSegs, chunks, dropRoute, pruneRoutes, sumTags, noStat, gpsFast, gpsFastCheck, packRecords, unpackRecords, mergeRecords } from './gait.js';
 
 function fakeWalk({ cadence, walkS = 20, position, hz = 60, seed = 1, amp = 1, odd = 0.4, sw = 2.0 }) {   // amp: 달리기는 흔들림이 큼
   let r = seed;
@@ -323,4 +323,23 @@ console.log('모든 점검 통과');
   assert.equal(hist[30].route, undefined, '30개 초과는 지움'); assert.equal(hist[31].orig.route, undefined, '30개 초과 orig도');
   assert.equal(hist[1].orig.route, undefined, '남아 있던 orig 경로 정리');
   console.log('경로 지우기 점검 통과');
+}
+{ // 기록 옮기기: 만들기 → 읽기 → 합치기
+  const day = i => new Date(Date.UTC(2026, 0, 1) + i * 3600e3).toISOString(), rec = (i, x = {}) => ({ date: day(i), cadence: 100 + i / 7, warnings: [], ...x });
+  const diagHtml = '<details><summary>측정 정보</summary><div class="sub">웹 방식 · 1초</div></details>';
+  const hist = [rec(3, { route: [[37.5, 127]], hr: { avg: 90 }, x: undefined }), rec(2, { diagHtml }), rec(1, { autoRec: true })], text = packRecords({ history: hist, profile: { sex: 'f', age: '45' } });
+  const back = unpackRecords(text).data;
+  assert.deepEqual(back.history, JSON.parse(JSON.stringify(hist)), '개수·값이 그대로'); assert.equal(back.profile.age, '45');
+  for (let k = 1; k < text.length; k += 7) assert.ok(unpackRecords(text.slice(0, k)).error, '잘린 파일은 거절');
+  assert.equal(unpackRecords(text.replace('37.5', '37.6')).error, 'broken'); assert.equal(unpackRecords(text.replace('"v":1', '"v":2')).error, 'new');
+  for (const t of ['', '[]', 'null', '{}', 'hello']) assert.equal(unpackRecords(t).error, 'other');
+  const evil = unpackRecords(packRecords({ history: [rec(1, { receipt: '<img src=x onerror="a()">', diagHtml: diagHtml + '<script>' })] })).data.history[0];
+  assert.ok(!/[<>"]/.test(evil.receipt + evil.diagHtml), '파일 글자가 태그가 되지 않음');
+  const m0 = mergeRecords([], back.history, 200); assert.equal(m0.added, 3); assert.deepEqual(m0.hist, back.history);
+  const mine = [rec(3, { cadence: 1 })], m1 = mergeRecords(mine, back.history, 200);
+  assert.deepEqual([m1.added, m1.dup, m1.hist.length, m1.hist[0].cadence], [2, 1, 3, 1], '같은 기록은 지금 것을 그대로');
+  assert.equal(mergeRecords(m1.hist, back.history, 200).added, 0, '두 번 넣어도 안 늘어남');
+  const old = Array.from({ length: 199 }, (_, i) => rec(-1 - i)), m2 = mergeRecords(old, back.history, 200);
+  assert.deepEqual([m2.added, m2.full], [2, 1], '가득 차면 새 기록을 못 넣을 뿐'); assert.ok(old.every(h => m2.hist.includes(h)), '있던 기록은 하나도 안 빠짐');
+  console.log('기록 옮기기 점검 통과');
 }

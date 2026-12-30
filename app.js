@@ -1,4 +1,4 @@
-import { analyzeWalk, fastMinutes, withDistance, gpsSpeed, gpsDistance, guessActivity, guessPosition, routeMarks, RUN_CAD, analyzeJog, mixActivity, stairClimb, FLOOR_M, STAIR_STEP_M, chunks, walkRunSegs, elevation, slopeSegs, dropRoute, pruneRoutes, sumTags, noStat, gpsFastCheck } from './gait.js';
+import { analyzeWalk, fastMinutes, withDistance, gpsSpeed, gpsDistance, guessActivity, guessPosition, routeMarks, RUN_CAD, analyzeJog, mixActivity, stairClimb, FLOOR_M, STAIR_STEP_M, chunks, walkRunSegs, elevation, slopeSegs, dropRoute, pruneRoutes, sumTags, noStat, gpsFastCheck, packRecords, unpackRecords, mergeRecords } from './gait.js';
 import { analyzeSide, analyzeFrontal, extractPose, drawSnapshot, PART_ICON } from './video.js';
 
 const $ = id => document.getElementById(id);
@@ -361,6 +361,7 @@ $('pickList').addEventListener('click', e => {
   if (e.target.closest('[data-keep]')) { closePick(); return; }
   if (e.target.closest('[data-sumyes]')) { setSum(true); closePick(); toast('측정 요약값도 함께 보낼게요.'); return; }
   if (e.target.closest('[data-sumno]')) { setSum(false); closePick(); return; }
+  if (e.target.closest('[data-mvin]')) { closePick(); moveIn(); return; }
   const s = e.target.closest('[data-share]'); if (s) { closePick(); shareSummary(s.dataset.share); return; }
   const rl = e.target.closest('[data-relabel]'); if (rl) { closePick(); relabel(rl.dataset.date, rl.dataset.relabel); return; }
   const b = e.target.closest('[data-val]'); if (!b) return;
@@ -485,7 +486,7 @@ const INTRO_LOC = ['위치를 사용할까요?', [['가져오는 것', '측정�
 const INTRO_NOTI = ['알림을 허용할까요?', [['가져오는 것', '가져오는 정보는 없어요. 알림을 띄우는 권한만 써요.'],
   ['쓰는 곳', '측정하는 동안 알림창에 "걸음 측정 중"을 보여 줘요. 화면이 꺼져도 측정이 이어져요.'],
   ['보내지 않아요', '알림 권한으로는 아무것도 보내지 않아요.']]];
-const INTRO_HC = ['걸음 수를 가져올까요?', [['가져오는 것', '삼성헬스(갤럭시 워치 포함) 등이 헬스 커넥트에 저장한 걸음 수·수면 시간, 측정하는 동안의 심박수'],
+const INTRO_HC = ['걸음 수를 가져올까요?', [['가져오는 것', '삼성헬스(갤럭시 워치 포함) 등이 헬스 커넥트에 저장한 걸음 수, 측정하는 동안의 심박수'],
   ['쓰는 곳', '홈 카드에 숫자로 보여 줘요. 심박수 평균·최고는 그 측정 기록에 붙여 둬요.'],
   ['보내지 않아요', '이 휴대폰 안에만 두고 운영자에게 보내지 않아요. 휴대폰 설정 → 헬스 커넥트에서 언제든 끌 수 있어요.']]];
 $('start').addEventListener('click', async () => {
@@ -919,7 +920,7 @@ async function rawGet(key) {
   const db = await rawDb();
   return new Promise(ok => { const q = db.transaction('raw').objectStore('raw').get(key); q.onsuccess = () => ok(q.result ?? null); q.onerror = () => ok(null); });
 }
-const keepHist = hist => { let m = 0, a = 0; return hist.filter(h => h.autoRec ? a++ < 200 : m++ < 200); };   // 자동 기록은 따로 200개 (법률 29번: 직접 잰 기록이 자동 기록에 밀려 지워지지 않게)
+const HIST_KEEP = 200, keepHist = hist => { let m = 0, a = 0; return hist.filter(h => h.autoRec ? a++ < HIST_KEEP : m++ < HIST_KEEP); };   // 자동 기록은 따로 200개 (법률 29번: 직접 잰 기록이 자동 기록에 밀려 지워지지 않게)
 // GPS 속도가 활동 범위를 넘으면 표시만 남기고 말이 안 되는 걸음 길이는 뺌. 차를 탔다고 단정하지 않음 (민원 11/05, 법률·진단 표현 규칙)
 const fastLimit = rec => rec.activity === 'walk' && !rec.segs ? 2.5 : 10;
 function markFast(rec, gps) {
@@ -1034,7 +1035,7 @@ function openFeedback() {
 $('fbBtn').addEventListener('click', openFeedback);
 
 // ── 처음 시작할 때 동의 ──
-const APP_VERSION = 'v258';
+const APP_VERSION = 'v259';
 let consent = store.get('consent', null);
 function showConsent() {
   document.body.classList.add('needConsent');
@@ -1590,6 +1591,63 @@ async function clearShareCache(P) {
   } catch {}
 }
 if (window.Capacitor?.isNativePlatform?.() && window.Capacitor.Plugins.Filesystem) clearShareCache(window.Capacitor.Plugins);
+// ── 기록 옮기기 (설정): 기록을 파일 하나로 저장하고, 새로 깐 앱에서 불러옴. 운영자에게 보내지 않음 ──
+// 넣는 것: 측정 기록(경로·심박수·접수번호 포함), 내 정보, 끝까지 본 수업, 박자 소리 설정. 동의·위치 동의·알림·자동 측정 켜짐·센서 원본은 넣지 않음(새 앱에서 다시 물음)
+const MOVE_KEYS = ['profile', 'learnSeen', 'metroBpm', 'metroAcc'];
+let moveData = null;
+const moveMsg = html => { $('mvMsg').innerHTML = html; $('mvMsg').scrollIntoView({ block: 'nearest' }); };
+const moveFile = () => {
+  const data = { history: store.get('history', []) };
+  for (const k of MOVE_KEYS) { const v = store.get(k, null); if (v != null) data[k] = v; }
+  return { n: data.history.length, text: packRecords(data), name: `stepmirror-${new Date().toLocaleString('sv-SE').replace(/[-:]/g, '').replace(' ', '-')}.json` };
+};
+const MOVE_CHECK = '<br><b>아직 앱을 지우지 마세요.</b> 먼저 위 ‘파일에서 불러오기’로 방금 만든 파일을 골라 보세요. ‘모두 이미 있어요’라고 나오면 파일이 잘 저장된 거예요.';
+$('mvOut').addEventListener('click', async () => {
+  const f = moveFile(); if (!f.n) return moveMsg('아직 옮길 측정 기록이 없어요.');
+  const P = window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins : null;
+  $('mvOut').disabled = true;
+  try {
+    // 설치형 앱: 앱을 지워도 남는 휴대폰 '문서' 폴더에 쓰고, 다시 읽어 같은지 확인. 안드로이드 10 이하는 이 폴더에 못 써서 공유 창으로
+    const at = { path: f.name, directory: 'DOCUMENTS', encoding: 'utf8' };
+    if (P?.Filesystem) try {
+      await P.Filesystem.writeFile({ ...at, data: f.text });
+      if ((await P.Filesystem.readFile(at)).data !== f.text) throw 0;
+      return moveMsg(`측정 기록 ${f.n}개를 휴대폰의 <b>문서(Documents)</b> 폴더에 저장했어요.<br>파일 이름: ${f.name}${MOVE_CHECK}<br>휴대폰을 바꾼다면 이 파일을 내 드라이브에도 넣어 두세요. <button class="textlike" id="mvShare">드라이브 등 다른 곳에도 저장 ›</button>`);
+    } catch {}
+    await moveShare(f);
+  } finally { $('mvOut').disabled = false; }
+});
+async function moveShare(f) {
+  const url = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(new Blob([f.text], { type: 'application/json' })); });
+  await shareFile(url, f.name, '스텝미러 기록 파일');
+  moveMsg(`측정 기록 ${f.n}개로 파일을 만들었어요. 내 드라이브나 내 파일에 저장됐는지 확인해 주세요.<br>파일 이름 끝: ${f.name}${MOVE_CHECK}`);
+}
+$('mvMsg').addEventListener('click', e => { if (e.target.id === 'mvShare') moveShare(moveFile()); });
+$('mvIn').addEventListener('click', () => $('mvFile').click());
+$('mvFile').addEventListener('change', async () => {
+  const file = $('mvFile').files[0]; if (!file) return;
+  const { data, error } = file.size > 3e7 ? { error: 'other' } : unpackRecords(await file.text().catch(() => ''));
+  $('mvFile').value = '';                                                    // 같은 파일을 다시 골라도 change가 오게
+  if (error) return moveMsg(`<b>${{ other: '스텝미러 기록 파일이 아니에요.', new: '더 새로운 앱에서 만든 파일이에요. 앱을 업데이트한 뒤 다시 해 주세요.', broken: '파일이 깨졌거나 일부가 잘렸어요. 파일을 다시 만들어 주세요.' }[error]}</b> 지금 있는 기록은 바뀌지 않았어요.`);
+  const have = store.get('history', []), m = mergeRecords(have, data.history, HIST_KEEP);
+  if (!m.added && !m.full) return moveMsg(`파일은 이상이 없어요. 파일에 든 측정 기록 ${m.dup}개가 <b>모두 이미 있어요</b>. 새로 넣은 기록은 없고, 지금 기록은 ${have.length}개예요.`);
+  moveData = data; const day = h => new Date(h.date).toLocaleDateString('ko-KR'), ds = [...data.history].sort((a, b) => new Date(a.date) - new Date(b.date));
+  pickFor = null; $('pickQ').textContent = '이 파일의 기록을 불러올까요?';
+  $('pickList').innerHTML = `<p class="delDesc">${day(ds[0])} ~ ${day(ds.at(-1))} 측정 기록 ${ds.length}개가 들어 있어요. 새로 넣을 기록은 ${m.added}개예요. 내 파일이 맞는지 확인해 주세요.</p><div class="delActs"><button data-mvin>불러오기</button><button data-keep>취소</button></div>`;
+  $('pickSheet').hidden = false; history.pushState({ pickSheet: 1 }, ''); $('pickList').querySelector('[data-keep]').focus();
+});
+function moveIn() {
+  const data = moveData; moveData = null; if (!data) return;
+  const m = mergeRecords(store.get('history', []), data.history, HIST_KEEP);
+  try { localStorage.setItem('history', JSON.stringify(m.hist)); }           // store.set은 저장 실패를 숨겨서 직접. 실패하면 원래 값이 그대로 남음
+  catch { return moveMsg('<b>휴대폰 저장 공간이 모자라 불러오지 못했어요.</b> 지금 있는 기록은 바뀌지 않았어요.'); }
+  const p = store.get('profile', {}), q = data.profile ?? {};                 // 이미 있는 설정은 그대로, 빈 것만 채움
+  setSex(p.sex || (['m', 'f'].includes(q.sex) ? q.sex : '')); $('age').value = p.age || String(q.age ?? '').replace(/\D/g, '').slice(0, 3); saveProf(); ageNote(); showProfSum();
+  if (Array.isArray(data.learnSeen)) store.set('learnSeen', [...new Set([...store.get('learnSeen', []), ...data.learnSeen])]);
+  if (!store.get('metroBpm', '') && +data.metroBpm) { store.set('metroBpm', +data.metroBpm); $('metroBpm').value = +data.metroBpm; store.set('metroAcc', !!data.metroAcc); $('metroAcc').checked = !!data.metroAcc; metroChip(); }
+  renderHistory(); renderHome();
+  moveMsg(`<b>측정 기록 ${m.added}개를 불러왔어요.</b> 지금 기록은 모두 ${m.hist.length}개예요.${m.dup ? ` 이미 있던 ${m.dup}개는 건너뛰었어요.` : ''}${m.full ? ` 직접 잰 기록과 자동 기록은 각각 ${HIST_KEEP}개까지만 보관해서 오래된 ${m.full}개는 넣지 못했어요.` : ''}<br>기록이 맞는지 확인한 뒤, 저장해 둔 파일은 지워 주세요. 결과 보내기·위치 동의와 알림·자동 측정은 옮기지 않으니 필요하면 다시 켜 주세요.`);
+}
 async function shareRecord(date) {
   const h = store.get('history', []).find(x => x.date === date);
   if (!h) return;
@@ -2087,7 +2145,7 @@ function renderWeek() {
   $('week').innerHTML = `<div class="calhead"><button data-m="-1" aria-label="지난달">‹</button><span>${y}년 ${mo + 1}월</span><button data-m="1" aria-label="다음 달">›</button></div>
     <div class="cal">${['월', '화', '수', '목', '금', '토', '일'].map(w => `<div class="dow">${w}</div>`).join('')}${cells}</div>
     <div class="legend">${Object.entries(ACT_C).map(([a, c]) => `<span><b style="background:${c}"></b>${ACT[a]}</span>`).join('')}</div>
-    <div class="calsec">${sel.getMonth() + 1}월 ${sel.getDate()}일 기록</div>${stepsByDay[calSel] != null ? `<div class="sub">이날 걸음 수 <b>${stepsByDay[calSel].toLocaleString()}</b>걸음 (헬스 커넥트)</div>` : ''}${sleepByDay[calSel] ? `<div class="sub">그날 아침까지 잔 시간 <b>${Math.floor(sleepByDay[calSel] / 60)}시간 ${sleepByDay[calSel] % 60}분</b> (워치·삼성헬스)</div>` : ''}${recs}
+    <div class="calsec">${sel.getMonth() + 1}월 ${sel.getDate()}일 기록</div>${stepsByDay[calSel] != null ? `<div class="sub">이날 걸음 수 <b>${stepsByDay[calSel].toLocaleString()}</b>걸음 (헬스 커넥트)</div>` : ''}${recs}
     <div class="calsec">${thisWeek ? '이번 주' : `${md(mon)}~${md(sun)} 주`} 통계</div>
     ${perryCards && `<div class="wkpt">${thisWeek ? '이번 주' : `${md(mon)}~${md(sun)} 주`}, 페리 평균과 비교</div>${perryCards}
     <details class="sub weekInfo"><summary><span aria-label="설명 보기">ⓘ</span> 페리 평균이 뭔가요?</summary>Perry 『Gait Analysis』(1992) 20장의 성인 평균값이에요. 케이던스는 미국 Rancho Los Amigos 병원 실험실에서 평소 빠르기로 걸은 20~85세 남 135명·여 158명 자료예요. 여러 사람의 평균이라, 내 값이 달라도 그것만으로 좋다·나쁘다를 뜻하지 않아요. 주간 평균은 여러 길과 조건에서 잰 값을 모은 거라 책의 측정 조건과 달라요.</details>`}
@@ -2926,7 +2984,7 @@ if (new URLSearchParams(location.search).has('demo')) {
 
 // ── 하루 걸음 수: 설치형 앱에서 헬스 커넥트(삼성헬스 등이 저장한 걸음 수)를 읽음, 휴대폰 밖으로 안 보냄 ──
 const HS = window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins.HealthSteps : null;
-var stepsByDay = {}, sleepByDay = {}, stepsState = null;   // var: 달력이 먼저 그려져도 오류 없이 빈 값으로 보임
+var stepsByDay = {}, stepsState = null;   // var: 달력이 먼저 그려져도 오류 없이 빈 값으로 보임
 async function loadSteps() {
   if (!HS) return;
   try {
@@ -2935,7 +2993,6 @@ async function loadSteps() {
     const from = dayKey(monOf(new Date(y, mo, 1))), to = dayKey(last < today ? last : today);
     if (from <= to) {                                                       // 다음 달처럼 아직 안 온 날만 보이면 묻지 않음
       if (stepsState.granted) for (const d of (await HS.daily({ from, to })).days) stepsByDay[d.date] = d.steps;
-      if (stepsState.sleep) for (const d of (await HS.sleepDaily({ from, to })).days) sleepByDay[d.date] = d.min;
     }
   } catch (e) { stepsState = { ...stepsState, error: String(e?.message || e) }; }
   renderSteps();
@@ -2949,29 +3006,30 @@ function renderSteps() {
   if (s.error) return ($('steps').innerHTML = `<div class="sub">걸음 수를 읽지 못했어요. (${s.error})</div>`);
   if (!s.available) return ($('steps').innerHTML = `<div class="sub">${s.needsUpdate ? '헬스 커넥트 앱을 플레이스토어에서 업데이트하면' : '이 휴대폰에서는 헬스 커넥트를 쓸 수 없어서'} 걸음 수를 가져올 수 없어요.</div>`);
   const ask = `<button class="textlike" data-sub="spSetHC" style="text-align:left;padding:12px 0">설정에서 헬스 커넥트 연결하기 ›</button>`;   // 연결 버튼은 설정 한곳에 (디자인 팀 2B)
-  if (!s.granted && !s.sleep && !s.heart) return ($('steps').innerHTML = `<div class="sub">삼성헬스(갤럭시 워치 포함) 등이 헬스 커넥트(안드로이드의 건강 데이터 창구)에 저장한 걸음 수·수면·심박수를 읽어 와요. 휴대폰 안에서만 쓰고 운영자에게 보내지 않아요.</div>${ask}`);
-  const n = stepsByDay[dayKey(new Date())] ?? 0, sl = sleepByDay[dayKey(new Date())];
-  const missing = [!s.granted && '걸음 수', !s.sleep && '수면', !s.heart && '심박수'].filter(Boolean);
+  if (!s.granted && !s.heart) return ($('steps').innerHTML = `<div class="sub">삼성헬스(갤럭시 워치 포함) 등이 헬스 커넥트(안드로이드의 건강 데이터 창구)에 저장한 걸음 수·심박수를 읽어 와요. 휴대폰 안에서만 쓰고 운영자에게 보내지 않아요.</div>${ask}`);
+  const n = stepsByDay[dayKey(new Date())] ?? 0;
+  const missing = [!s.granted && '걸음 수',!s.heart && '심박수'].filter(Boolean);
   const week = Array.from({ length: 7 }, (_, k) => stepsByDay[dayKey(plusDays(new Date(), k - 6))] ?? 0);
   $('steps').innerHTML = (!s.granted ? '' : `<div class="mcard static"><div class="mtop"><span class="mlab">걸음 수</span><span class="mdate">오늘</span></div>
       <div class="mrow"><div class="mnum">${n.toLocaleString()}<small>걸음</small></div>${weekBars(week, 'var(--c-walk)')}</div>
       <div class="bar"><i style="width:${Math.min(100, n / 70)}%"></i></div>
       <div class="msub" style="margin-top:0">7,000걸음 대비 ${Math.round(n / 70)}% · Ding 2025 · 헬스 커넥트</div>
       <details class="msub"><summary>근거 보기</summary>Ding 2025 메타분석: 하루 2,000걸음 대비 7,000걸음에서 전체 사망 위험 47% 낮음. 관찰 연구라 인과관계는 아니고, 목표 처방도 아니에요. 계속 0이면 삼성헬스 → 설정 → 헬스 커넥트에서 걸음 수 공유를 켜 주세요.</details></div>`)
-    + (s.sleep && sl ? mcard({ label: '수면', color: 'var(--c-video)', date: '지난밤', value: sl ? `${Math.floor(sl / 60)}<small>시간</small> ${sl % 60}` : null, unit: '분', sub: sl ? '워치·삼성헬스 기록 · 판정하지 않아요' : '워치를 차고 자면 기록돼요' }).replace('<button class="mcard"', '<div class="mcard static"').replace(/<\/button>$/, '</div>') : '')
     + (missing.length ? `<div class="msub" style="margin-top:8px">${missing.join('·')} 권한이 꺼져 있어요.</div>${ask}` : '');
 }
 // 설정의 헬스 커넥트 줄: 권한별 연결 상태 + 꺼진 게 있으면 연결 버튼 (설치형 앱에서만)
 function renderHcSet(s) {
   $('hcRow').hidden = false;
-  const ok = s?.available && [s.granted && '걸음 수', s.sleep && '수면', s.heart && '심박수'].filter(Boolean);
+  const ok = s?.available && [s.granted && '걸음 수',s.heart && '심박수'].filter(Boolean);
   $('hcRowTxt').textContent = !ok ? '' : ok.length ? `${ok.join('·')} 연결됨` : '연결 안 됨';
-  const on = s && !s.error && s.available ? [['걸음 수', s.granted], ['수면', s.sleep], ['심박수', s.heart]] : null;
+  const on = s && !s.error && s.available ? [['걸음 수', s.granted],['심박수', s.heart]] : null;
   $('hcSet').innerHTML = !s ? '<div class="sub">불러오는 중…</div>' : s.error ? `<div class="sub">상태를 읽지 못했어요. (${s.error})</div>`
     : !on ? `<div class="sub">${s.needsUpdate ? '헬스 커넥트 앱을 플레이스토어에서 업데이트하면 연결할 수 있어요.' : '이 휴대폰에서는 헬스 커넥트를 쓸 수 없어요.'}</div>`
     : `<div class="sub">삼성헬스 등이 저장한 기록을 읽어 와요. 휴대폰 안에서만 쓰고 운영자에게 보내지 않아요.<br>${on.map(([n, v]) => `${n} ${v ? '연결됨' : '꺼짐'}`).join(' · ')}</div>${on.some(x => !x[1]) ? '<button id="stepsOk" class="ghost">헬스 커넥트 연결하기</button>' : ''}`;
 }
-$('hcSet').addEventListener('click', async e => { if (e.target.id === 'stepsOk' && await permIntro('introHC', ...INTRO_HC)) { try { await HS.request(); } catch {} loadSteps(); } });
+// 앱 0.19까지는 안드로이드 허용 화면에 수면 항목도 함께 나옴(0.20에서 뺌). 읽지 않는다고 미리 알림
+const introHc = () => stepsState?.sleep == null ? INTRO_HC : [INTRO_HC[0], [...INTRO_HC[1], ['수면 항목', '이 앱 버전은 허용 화면에 수면도 나오지만 이제 읽지 않아요. 켜지 않아도 돼요.']]];
+$('hcSet').addEventListener('click', async e => { if (e.target.id === 'stepsOk' && await permIntro('introHC', ...introHc())) { try { await HS.request(); } catch {} loadSteps(); } });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { loadSteps(); scheduleReminders(); } });
 
 // ── 알아보기: 앱이 이미 쓰는 근거 문장을 주제별로 모음 (새 숫자 없음) ──

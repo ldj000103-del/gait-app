@@ -16,6 +16,38 @@ export function sumTags(hist, rec, first, deleted) {
 }
 // 평균·대표 값·비교에서 빼는 기록: 활동을 바꿔 섞인 신호를 다시 센 구간 기록, GPS 속도가 활동 범위를 넘은 기록
 export const noStat = h => h.orig?.segs || h.warnings?.includes('fastGps');
+// ── 기록 옮기기 파일 (앱을 지웠다 다시 깔 때): 만들기·읽기·합치기. 화면과 저장은 app.js ──
+const fileSum = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193); return (h >>> 0).toString(16); };   // 깨진 파일을 알아보는 값 (암호 아님)
+export const packRecords = data => JSON.stringify({ app: 'stepmirror', v: 1, made: new Date().toISOString(), n: data.history.length, sum: fileSum(JSON.stringify(data)), data });
+// 기록 값은 화면 HTML에 그대로 들어가므로 파일에서 온 글자는 태그가 될 수 없게 만듦. diagHtml(측정 정보)만 앱이 만든 태그 그대로일 때 허용
+const DIAG_TAGS = /<details><summary>|<\/summary><div class="sub">|<\/div><\/details>/g;
+function cleanVal(v, key) {
+  if (typeof v === 'string') return key === 'diagHtml' && !/[<>"]/.test(v.replace(DIAG_TAGS, '')) ? v : v.replace(/[<>"]/g, '');
+  if (Array.isArray(v)) return v.map(x => cleanVal(x));
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, cleanVal(x, k)]));
+  return v;
+}
+// 돌려주는 값: { data } 또는 { error: 'other'(우리 파일 아님) | 'new'(더 새 버전 파일) | 'broken'(잘리거나 바뀜) }
+export function unpackRecords(text) {
+  let f; try { f = JSON.parse(text); } catch { return { error: /^\s*\{"app":"stepmirror"/.test(text) ? 'broken' : 'other' }; }
+  if (f?.app !== 'stepmirror') return { error: 'other' };
+  if (f.v > 1) return { error: 'new' };
+  const d = f.data, okDate = h => { const t = Date.parse(h?.date); return t && new Date(t).toISOString() === h.date; };
+  if (!Array.isArray(d?.history) || d.history.length !== f.n || fileSum(JSON.stringify(d)) !== f.sum || !d.history.every(okDate)) return { error: 'broken' };
+  return { data: cleanVal(d) };
+}
+// 지금 있는 기록(have)은 하나도 바꾸거나 빼지 않음. 같은 측정(date가 같음)은 건너뜀. 직접·자동 기록 각각 cap개까지만 최신 순으로 넣음
+export function mergeRecords(have, add, cap) {
+  const seen = new Set(have.map(h => h.date)), room = { false: cap, true: cap }, put = [];
+  for (const h of have) room[!!h.autoRec]--;
+  let dup = 0, full = 0;
+  for (const h of [...add].sort((a, b) => new Date(b.date) - new Date(a.date))) {
+    if (seen.has(h.date)) { dup++; continue; }
+    if (room[!!h.autoRec] <= 0) { full++; continue; }
+    seen.add(h.date); room[!!h.autoRec]--; put.push(h);
+  }
+  return { hist: [...have, ...put].sort((a, b) => new Date(b.date) - new Date(a.date)), added: put.length, dup, full };
+}
 export const HZ = 50;          // 분석용 재샘플링 주기
 const TRIM_S = 2;              // 시작·끝에서 버리는 시간 (Perry 20장: 앞뒤 2m 제외)
 const ACTIVE_STD = 0.6;        // m/s², 이보다 흔들리면 '걷는 중'으로 봄 (현장 보정 필요)
