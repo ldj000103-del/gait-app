@@ -33,6 +33,7 @@ public class GaitRecorderPlugin extends Plugin {
 
     @PluginMethod
     public void stop(PluginCall call) {
+        GaitService.running = false;                                               // 서비스가 완전히 꺼지기 전에 들어오는 위치를 받지 않게
         getContext().stopService(new Intent(getContext(), GaitService.class));
         boolean fromFile;
         synchronized (GaitService.ACC) { fromFile = GaitService.ACC.isEmpty(); }   // 비었으면 휴대폰이 앱을 정리했던 것 → 파일에 남은 값
@@ -44,15 +45,17 @@ public class GaitRecorderPlugin extends Plugin {
         ret.put("gps", toArray(gps, new String[]{"t", "lat", "lon", "acc"}));
         ret.put("press", toArray(prs, new String[]{"t", "hpa"}));
         ret.put("fromFile", fromFile);
+        synchronized (GaitService.GPS) { GaitService.GPS.clear(); }   // 위치는 앱에 넘긴 뒤 메모리에도 남기지 않음 (법률검토팀)
         GaitService.clearFiles(getContext());
         call.resolve(ret);
     }
 
-    // 설치형 앱 버전 (화면 아래 '설치형 앱 0.14 · 화면 v86' 표시용)
+    // 설치형 앱 버전 (화면 아래 '설치형 앱 0.14 · 화면 v86' 표시용) + 기압계가 있는 휴대폰인지 (오르막·내리막 시작 전 안내, 0.19부터)
     @PluginMethod
     public void info(PluginCall call) {
         JSObject r = new JSObject();
         try { r.put("version", getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0).versionName); } catch (Exception e) {}
+        r.put("baro", getContext().getSystemService(android.hardware.SensorManager.class).getDefaultSensor(android.hardware.Sensor.TYPE_PRESSURE) != null);
         call.resolve(r);
     }
 

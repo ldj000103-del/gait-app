@@ -1,5 +1,12 @@
 apply plugin: 'com.android.application'
 
+// 스토어용 업로드 키는 저장소 밖(사용자 폴더/stepmirror-key)에만 둠 — 만들기: android/make-upload-key.ps1
+// 키가 없으면 bundleRelease는 서명 안 된 파일을 만듦 (다른 폴더의 키로 시험: -PkeyDir=폴더)
+def keyDir = new File((findProperty('keyDir') ?: "${System.getProperty('user.home')}/stepmirror-key").toString())
+def keyProps = new Properties()
+def hasKey = new File(keyDir, 'upload.properties').exists()
+if (hasKey) new File(keyDir, 'upload.properties').withInputStream { keyProps.load(it) }
+
 android {
     namespace "io.github.ldj000103.gaitapp"
     compileSdk rootProject.ext.compileSdkVersion
@@ -7,8 +14,8 @@ android {
         applicationId "io.github.ldj000103.gaitapp"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 18
-        versionName "0.18"
+        versionCode 19
+        versionName "0.19"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +23,19 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            if (hasKey) {
+                storeFile new File(keyDir, 'upload.jks')
+                storePassword keyProps['password']
+                keyAlias 'upload'
+                keyPassword keyProps['password']
+            }
+        }
+    }
     buildTypes {
         release {
+            if (hasKey) signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

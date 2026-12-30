@@ -372,11 +372,12 @@ $('pickSheet').addEventListener('keydown', e => { if (e.key === 'Escape') closeP
 $('pickSheet').addEventListener('pointerdown', e => { pickDragY = e.clientY; });          // 아래로 끌면 닫기
 $('pickSheet').addEventListener('pointerup', e => { if (pickDragY != null && e.clientY - pickDragY > 60) closePick(); pickDragY = null; });
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins.GaitRecorder : null;   // showAct보다 먼저 (저장된 활동이 오르막·내리막이면 처음 그릴 때 씀)
+let phoneNoBaro = false;                                                    // 설치형 앱인데 기압계가 없는 휴대폰 (앱 0.19부터 info()가 알려 줌)
 if (Native) document.querySelectorAll('.appOnly').forEach(e => { e.hidden = false; });   // 설치형 앱만 해당하는 안내 (자동 백업, 법률검토팀)
 $('walkNote').textContent = HEIGHT_TRIAL ? "걷기·자동에서 높이는 시험 중이에요(설치형 앱, 검증 안 됨). 층수를 보려면 '무엇을 할까요'에서 계단 오르기를 고르고, 계단만 따로 재요." : "걷기로 재면 올라간 높이는 세지 않아요. 층수를 보려면 '무엇을 할까요'에서 계단 오르기를 고르고, 계단만 따로 재요.";
 function showAct() { showLoc(); const a = $('act').value;
   syncPicks(); $('walkNote').classList.toggle('hidden', a !== 'walk' && a !== 'auto'); $('autoNote').classList.toggle('hidden', a !== 'auto');   // walkNote: 건의 K-CFED1B60, 걷기·자동은 기압계를 켜지 않음
-  $('easyNote').classList.toggle('hidden', a !== 'easyrun'); $('slowNote').classList.toggle('hidden', a !== 'slowrun'); $('cooperNote').classList.toggle('hidden', a !== 'cooper'); $('warmBtn').classList.toggle('hidden', !RUN_ACTS.includes(a)); $('stairsNote').classList.toggle('hidden', a !== 'stairs'); $('slopeNote').classList.toggle('hidden', a !== 'slope'); $('slopeNoBaro').classList.toggle('hidden', a !== 'slope' || !!Native); $('dmodeBox').classList.toggle('hidden', a === 'slowrun' || a === 'cooper' || a === 'stairs' || a === 'slope'); }
+  $('easyNote').classList.toggle('hidden', a !== 'easyrun'); $('slowNote').classList.toggle('hidden', a !== 'slowrun'); $('cooperNote').classList.toggle('hidden', a !== 'cooper'); $('warmBtn').classList.toggle('hidden', !RUN_ACTS.includes(a)); $('stairsNote').classList.toggle('hidden', a !== 'stairs'); $('slopeNote').classList.toggle('hidden', a !== 'slope'); $('slopeNoBaro').classList.toggle('hidden', a !== 'slope' || (!!Native && !phoneNoBaro)); $('dmodeBox').classList.toggle('hidden', a === 'slowrun' || a === 'cooper' || a === 'stairs' || a === 'slope'); }
 $('act').addEventListener('change', () => { store.set('act', $('act').value); showAct(); showSetSum(); });
 showAct();
 if (!store.get('history', []).length) $('firstGuide').open = true;   // 처음 쓰는 사람에겐 사용법을 펼쳐 둠
@@ -1033,7 +1034,7 @@ function openFeedback() {
 $('fbBtn').addEventListener('click', openFeedback);
 
 // ── 처음 시작할 때 동의 ──
-const APP_VERSION = 'v255';
+const APP_VERSION = 'v256';
 let consent = store.get('consent', null);
 function showConsent() {
   document.body.classList.add('needConsent');
@@ -3672,7 +3673,7 @@ $('appver').textContent = Native ? `설치형 앱 · 화면 ${APP_VERSION}` : `�
 $('appRowTxt').textContent = APP_VERSION;
 $('recMode').textContent = Native ? '설치형 앱 · 화면 꺼도 돼요' : '웹 · 화면을 켜 두세요';   // 웹인지 설치형인지 스스로 구분 (아버님 민원, v86)
 $('recMode').classList.toggle('web', !Native);
-if (Native) (async () => { try { const { version } = await Native.info(); if (version) $('appver').textContent = `설치형 앱 ${version} · 화면 ${APP_VERSION}`; } catch {} })();
+if (Native) (async () => { try { const { version, baro } = await Native.info(); if (version) $('appver').textContent = `설치형 앱 ${version} · 화면 ${APP_VERSION}`; if (baro === false) { phoneNoBaro = true; $('slopeNoBaro').textContent = '이 휴대폰에는 기압계가 없어 높이는 못 재고 걸음·시간만 재요'; showAct(); } } catch {} })();
 syncPicks();                                                               // 처음 불러온 select 값(지난 선택)을 고르기 줄에 반영
 
 // ── 걷기 자동 측정 (선택, 민원 10/30·법률 검토 29번): AutoService가 남긴 파일을 앱을 열 때 가져와 걷기로 분석해 '자동' 기록으로 저장 ──

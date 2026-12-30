@@ -232,6 +232,7 @@ public class GaitService extends Service implements SensorEventListener, Locatio
 
     @Override
     public void onLocationChanged(Location l) {
+        if (!running) return;
         synchronized (GPS) { GPS.add(new double[]{l.getElapsedRealtimeNanos() / 1e6, l.getLatitude(), l.getLongitude(), l.getAccuracy()}); }
     }
 
