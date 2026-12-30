@@ -1074,7 +1074,7 @@ function setSum(on) {
 }
 function openSumSheet() {
   pickFor = subOpen ? 'sum' : null; $('pickQ').textContent = '익명 결과에 네 가지를 더 보내도 될까요?';
-  $('pickList').innerHTML = `<p class="delDesc">같은 활동을 몇 번째 쟀는지(1회·2~4회·5회 이상), 최근 측정의 케이던스 변동폭 구간, 이 설치에서 처음 보내는 결과인지, 동의한 뒤 이 앱에서 기록을 지운 적이 있는지(측정 횟수가 5회 미만일 때 있음·없음만)를 함께 보내요. 이 휴대폰의 기록(동의 전 기록 포함)으로 앱이 계산하고, 기록 원본, 지운 기록의 내용·날짜·횟수, 사람을 구분하는 번호는 보내지 않아요. 측정 오차를 확인하고 참여 규모를 파악하는 데 쓰며, 다른 결과와 함께 받은 날부터 3년 뒤 파기하고 Google(미국 등)에 보관해요. 동의하지 않아도 앱의 모든 기능을 똑같이 쓸 수 있고, 지금까지 동의한 결과 전송도 그대로예요.</p>
+  $('pickList').innerHTML = `<p class="delDesc">같은 활동을 몇 번째 쟀는지(1회·2~4회·5회 이상), 최근 측정의 케이던스 변동폭 구간, 처음 보내는 결과인지(보낸 적 있는 기록을 옮겨 왔으면 처음이 아니에요), 동의한 뒤 이 앱에서 기록을 지운 적이 있는지(측정 횟수가 5회 미만일 때 있음·없음만)를 함께 보내요. 이 휴대폰의 기록(동의 전 기록 포함)으로 앱이 계산하고, 기록 원본, 지운 기록의 내용·날짜·횟수, 사람을 구분하는 번호는 보내지 않아요. 측정 오차를 확인하고 참여 규모를 파악하는 데 쓰며, 다른 결과와 함께 받은 날부터 3년 뒤 파기하고 Google(미국 등)에 보관해요. 동의하지 않아도 앱의 모든 기능을 똑같이 쓸 수 있고, 지금까지 동의한 결과 전송도 그대로예요.</p>
     <label class="chk"><input type="checkbox" data-sumchk><span><b>[선택]</b> 위 항목 수집·이용에 동의해요</span></label>
     <label class="chk"><input type="checkbox" data-sumchk><span><b>[선택]</b> 건강정보(민감정보)에 해당할 수 있는 위 값의 수집·이용에 별도로 동의해요</span></label>
     <div class="delActs"><button data-sumyes disabled>동의하고 보내기</button><button data-sumno>보내지 않기</button></div>`;
