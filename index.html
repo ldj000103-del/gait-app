@@ -432,6 +432,7 @@
   #pickQ { margin:0 20px 6px; font-size:1rem; }
   #cardMake { padding:4px 20px 12px; } #cardMake p { font-size:.8125rem; margin:10px 0 0; line-height:1.5; }
   #cmPrev { min-height:200px; } #cmPrev canvas { display:block; height:38vh; width:auto; max-width:100%; margin:0 auto; border-radius:var(--r-md); border:1px solid var(--line); object-fit:contain; }
+  #cmPrev canvas[height="1920"] { height:50vh; }   /* 걸음 눈금 카드는 세로가 길어 조금 크게, 공유하기는 아래에 붙어 있음 (디자인 팀) */
   #pickList .cmBtn { display:block; width:100%; margin:12px 0 0; padding:14px; background:none; color:var(--accent); border:1px solid var(--line); border-radius:var(--r-md); text-align:center; }
   #pickList .cmBtn[hidden], #cmHas[hidden], #cmSw[hidden] { display:none; }
   #pickList .cmGo { position:sticky; bottom:0; background:var(--accent); color:#fff; border:0; } #pickList .cmGo:disabled { opacity:.5; }
