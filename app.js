@@ -165,7 +165,7 @@ $('act').value = store.get('act', 'auto');
 // 위치기반서비스 이용 동의 (위치정보법 제19조): GPS를 쓰는 측정에만 필요, 체크를 풀면 철회
 // 위치 약관이 바뀌면 이미 동의한 사람에게만 앱을 열 때 안내 (재동의 아님). '약관 보기'나 '닫기'를 누르면 다시 안 뜸.
 // 새로 동의하는 사람은 지금 약관을 보고 동의하니 본 것으로 둠. 다음 개정 땐 날짜·문구만 바꿈
-const LOC_TERMS = '2027-01-05';
+const LOC_TERMS = '2027-01-05-move';
 $('locOk').checked = !!store.get('locConsent', null);
 $('locOk').addEventListener('change', () => {
   if (!$('locOk').checked) { $('locOk').checked = true; return openLocOff(); }   // 확인 전까지는 동의 그대로. 판을 그냥 닫아도 아무것도 안 바뀜
@@ -198,20 +198,23 @@ function changeNote(id, seenKey, date, text, href, view) {
   });
 }
 if (store.get('locConsent', null) && store.get('locTermsSeen', null) !== LOC_TERMS)
-  changeNote('locNote', 'locTermsSeen', LOC_TERMS, '설치형 앱 0.19부터는 경로를 Google 백업에 넣지 않는다는 내용으로 약관 3번을 바꿔요 (2027년 1월 5일 시행).', 'location-terms.html', '약관 보기');
+  changeNote('locNote', 'locTermsSeen', LOC_TERMS, store.get('locTermsSeen', null) >= '2027-01-05'   // 1/5 백업 안내를 이미 닫았으면 새 내용만 (법률검토팀 12/31)
+    ? '위치 약관 3번에 ‘기록 옮기기’ 파일 속 경로 안내를 더해요. 파일에 경로를 넣을지 고를 수 있고, 위치 이용에 동의한 경우에만 경로를 불러와요 (2027년 1월 1일 시행).'
+    : '위치 약관 3번이 바뀌어요: ‘기록 옮기기’ 파일 속 경로 안내(1월 1일 시행), Google 백업 제외(앱 0.19부터, 1월 5일 시행).','location-terms.html', '약관 보기');
 // 처리방침 10번 "바꾸면 앱에 미리 알립니다". 바꿀 때마다 새 값. 익명 결과 전송 동의자에게는 수집 항목이 바뀐 안내를, 나머지 동의자에게는 지난 안내(사진 첨부)를
-const PRIV_DATE = '2027-01-05-backup';
+const PRIV_DATE = '2027-01-05-move';
 const SUMMARY_FROM = Date.parse('2026-11-05T00:00:00+09:00');   // 측정 요약값 전송 시작 = 처리방침 시행일. 문서와 판이 먼저 나가고 이 날부터 보냄 (법률 검토 42번)
 const privSeen = store.get('privSeen', null), cons = store.get('consent', null), seenPriv = d => privSeen >= d;   // 값 앞이 날짜라 글자 비교 = 날짜 비교, 못 본 안내만 골라 함께 보여 줌
 { const summary = cons && !cons.share && !seenPriv('2026-11-05-summary') ? '익명 결과에 보낼 수 있는 항목을 처리방침에 보탰어요. 결과 보내기에 동의하지 않았다면 달라지는 것은 없어요. ' : '';   // 전송 동의자에게는 안내 대신 재동의 판 (openSumSheet)
-  const backup = cons && !seenPriv(PRIV_DATE) ? '설치형 앱 0.19부터는 기록이 Google 백업과 새 휴대폰 옮기기에 들어가지 않아요. 새 휴대폰으로 바꾸면 기록이 따라가지 않아요 (2027년 1월 5일 시행). ' : '';   // 모든 동의자에게 (검수팀)
+  const move = cons && !seenPriv(PRIV_DATE) ? '1월 1일부터 설정에 ‘기록 옮기기’가 생기고, 수면 시간은 더 이상 읽지 않아요. ' : '';   // 시행일 2027-01-01 (법률검토팀 12/31)
+  const backup = cons && !seenPriv('2027-01-05-backup') ?'설치형 앱 0.19부터는 기록이 Google 백업과 새 휴대폰 옮기기에 들어가지 않아요. 새 휴대폰으로 바꾸면 기록이 따라가지 않아요 (2027년 1월 5일 시행). ' : '';   // 모든 동의자에게 (검수팀)
   const photoLoc = seenPriv('2026-11-02-photo') ? '' : '결과 카드에 넣는 사진과, 위치 동의를 해제할 때 경로를 지우는 내용을 처리방침에 보탰어요. 이 내용으로 운영자가 새로 받는 정보는 없어요. ';
   const actKind = cons?.share && !seenPriv('2026-11-02-activity') ? '익명 결과 항목에 활동 종류(걷기·달리기·계단·오르막과 내리막 등)를 적었어요. 그동안 함께 보내던 값인데 안내에 빠져 있었어요. 원하지 않으면 화면 아래 ‘동의 변경’에서 끌 수 있어요 (2026년 11월 2일 시행). ' : '';   // 익명 전송 동의자만 (법률 검토 34번)
   const metro = cons?.share && !seenPriv('2026-10-31-metro') ? '익명 결과에 측정하는 동안 켜 둔 박자 소리 빠르기(걸음/분)도 함께 보내요. 원하지 않으면 화면 아래 ‘동의 변경’에서 끌 수 있어요 (2026년 10월 31일 시행). ' : '';   // 익명 전송 동의자만 (법률 검토 33번)
   const older = !cons || seenPriv('2026-10-30-auto') ? '' : '걷기 자동 측정(선택 기능)과, 켠 사람만 따로 동의하는 자동 측정 결과 전송 내용을 처리방침에 보탰어요. 켜지 않으면 달라지는 게 없어요 (2026년 10월 30일 시행). '
     + (seenPriv('2026-10-28-delete') ? '' : (cons.share && !seenPriv('2026-10-26-quality') ? '익명 결과 수집 안내가 바뀌었어요: 측정 품질 정보와 결과가 안 나온 측정의 이유도 함께 보내요(걸음 숫자·위치는 없어요). 원하지 않으면 화면 아래 ‘동의 변경’에서 끌 수 있어요. ' : '')
     + '기록 지우기와 익명 결과 삭제 요청 방법도 추가됐어요 (2026년 10월 28일 시행).');   // 지난 안내를 아직 못 봤으면 함께
-  const noteText = summary + backup + actKind + metro + photoLoc + older;
+  const noteText = move + summary + backup + actKind + metro + photoLoc + older;
   if (cons && privSeen !== PRIV_DATE && noteText) changeNote('privNote', 'privSeen', PRIV_DATE, noteText, 'privacy.html', '처리방침 보기'); }
 const usesGps = a => a === 'cooper' || (a !== 'slowrun' && a !== 'stairs' && a !== 'slope' && $('dmode').value === 'gps');   // 계단은 실내라 GPS 안 씀
 function showLoc() {
@@ -1035,7 +1038,7 @@ function openFeedback() {
 $('fbBtn').addEventListener('click', openFeedback);
 
 // ── 처음 시작할 때 동의 ──
-const APP_VERSION = 'v259';
+const APP_VERSION = 'v260';
 let consent = store.get('consent', null);
 function showConsent() {
   document.body.classList.add('needConsent');
