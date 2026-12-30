@@ -1616,7 +1616,7 @@ $('mvOut').addEventListener('click', async () => {
       await P.Filesystem.writeFile({ ...at, data: f.text });
       if ((await P.Filesystem.readFile(at)).data !== f.text) throw 0;
       return moveMsg(`측정 기록 ${f.n}개를 휴대폰의 <b>문서(Documents)</b> 폴더에 저장했어요.<br>파일 이름: ${f.name}${MOVE_CHECK}<br>휴대폰을 바꾼다면 이 파일을 내 드라이브에도 넣어 두세요. <button class="textlike" id="mvShare">드라이브 등 다른 곳에도 저장 ›</button>`);
-    } catch {}
+    } catch { P.Filesystem.deleteFile({ path: f.name, directory: 'DOCUMENTS' }).catch(() => {}); }   // 방금 쓰다 만 깨진 파일이 남아 나중에 잘못 고르지 않게 (검수팀)
     await moveShare(f);
   } finally { $('mvOut').disabled = false; }
 });
@@ -1649,7 +1649,8 @@ function moveIn() {
   if (Array.isArray(data.learnSeen)) store.set('learnSeen', [...new Set([...store.get('learnSeen', []), ...data.learnSeen])]);
   if (!store.get('metroBpm', '') && +data.metroBpm) { store.set('metroBpm', +data.metroBpm); $('metroBpm').value = +data.metroBpm; store.set('metroAcc', !!data.metroAcc); $('metroAcc').checked = !!data.metroAcc; metroChip(); }
   renderHistory(); renderHome();
-  moveMsg(`<b>측정 기록 ${m.added}개를 불러왔어요.</b> 지금 기록은 모두 ${m.hist.length}개예요.${m.dup ? ` 이미 있던 ${m.dup}개는 건너뛰었어요.` : ''}${m.full ? ` 직접 잰 기록과 자동 기록은 각각 ${HIST_KEEP}개까지만 보관해서 오래된 ${m.full}개는 넣지 못했어요.` : ''}${m.routes ? ` 기록 ${m.routes}개에 경로를 채웠어요.` : ''}${noLocTxt(m) || '<br>기록이 맞는지 확인한 뒤, 저장해 둔 파일은 지워 주세요.'}<br>결과 보내기·위치 동의와 알림·자동 측정은 옮기지 않으니 필요하면 다시 켜 주세요.`);
+  const did = [(m.added || !m.routes) && `측정 기록 ${m.added}개를 불러왔어요.`, m.routes && `기록 ${m.routes}개에 경로를 채웠어요.`].filter(Boolean).join(' ');
+  moveMsg(`<b>${did}</b> 지금 기록은 모두 ${m.hist.length}개예요.${m.dup ? ` 이미 있던 ${m.dup}개는 건너뛰었어요.` : ''}${m.full ? ` 직접 잰 기록과 자동 기록은 각각 ${HIST_KEEP}개까지만 보관해서 오래된 ${m.full}개는 넣지 못했어요.` : ''}${noLocTxt(m) || '<br>기록이 맞는지 확인한 뒤, 저장해 둔 파일은 지워 주세요.'}<br>결과 보내기·위치 동의와 알림·자동 측정은 옮기지 않으니 필요하면 다시 켜 주세요.`);
 }
 async function shareRecord(date) {
   const h = store.get('history', []).find(x => x.date === date);
