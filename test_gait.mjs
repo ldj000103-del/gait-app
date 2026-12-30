@@ -335,11 +335,15 @@ console.log('모든 점검 통과');
   for (const t of ['', '[]', 'null', '{}', 'hello']) assert.equal(unpackRecords(t).error, 'other');
   const evil = unpackRecords(packRecords({ history: [rec(1, { receipt: '<img src=x onerror="a()">', diagHtml: diagHtml + '<script>' })] })).data.history[0];
   assert.ok(!/[<>"]/.test(evil.receipt + evil.diagHtml), '파일 글자가 태그가 되지 않음');
-  const m0 = mergeRecords([], back.history, 200); assert.equal(m0.added, 3); assert.deepEqual(m0.hist, back.history);
-  const mine = [rec(3, { cadence: 1 })], m1 = mergeRecords(mine, back.history, 200);
+  const m0 = mergeRecords([], back.history, 200, true, 30); assert.equal(m0.added, 3); assert.deepEqual(m0.hist, back.history);
+  const mine = [rec(3, { cadence: 1 })], m1 = mergeRecords(mine, back.history, 200, true, 30);
   assert.deepEqual([m1.added, m1.dup, m1.hist.length, m1.hist[0].cadence], [2, 1, 3, 1], '같은 기록은 지금 것을 그대로');
-  assert.equal(mergeRecords(m1.hist, back.history, 200).added, 0, '두 번 넣어도 안 늘어남');
-  const old = Array.from({ length: 199 }, (_, i) => rec(-1 - i)), m2 = mergeRecords(old, back.history, 200);
+  assert.equal(mergeRecords(m1.hist, back.history, 200, true, 30).added, 0, '두 번 넣어도 안 늘어남');
+  const old = Array.from({ length: 199 }, (_, i) => rec(-1 - i)), m2 = mergeRecords(old, back.history, 200, true, 30);
   assert.deepEqual([m2.added, m2.full], [2, 1], '가득 차면 새 기록을 못 넣을 뿐'); assert.ok(old.every(h => m2.hist.includes(h)), '있던 기록은 하나도 안 빠짐');
+  // 경로: 위치 동의가 없으면 빼고, 동의 뒤 같은 파일을 다시 부르면 경로만 채움
+  const nl = mergeRecords([], back.history, 200, false, 30); assert.deepEqual([nl.added, nl.noLoc, nl.hist.some(h => h.route)], [3, 1, false]); assert.ok(back.history[0].route, '파일 쪽 값은 그대로');
+  const yl = mergeRecords(nl.hist, back.history, 200, true, 30); assert.deepEqual([yl.added, yl.routes], [0, 1]); assert.deepEqual(yl.hist, back.history, '경로만 채워 원래와 같아짐');
+  const many = Array.from({ length: 35 }, (_, i) => rec(i, { route: [[1, 2]] })), m3 = mergeRecords([], many, 200, true, 30); assert.equal(m3.hist.filter(h => h.route).length, 30, '경로는 최근 30개만');
   console.log('기록 옮기기 점검 통과');
 }

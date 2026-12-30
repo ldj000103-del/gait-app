@@ -1,4 +1,4 @@
-import { analyzeWalk, fastMinutes, withDistance, gpsSpeed, gpsDistance, guessActivity, guessPosition, routeMarks, RUN_CAD, analyzeJog, mixActivity, stairClimb, FLOOR_M, STAIR_STEP_M, chunks, walkRunSegs, elevation, slopeSegs, dropRoute, pruneRoutes, sumTags, noStat, gpsFastCheck, packRecords, unpackRecords, mergeRecords } from './gait.js';
+import { analyzeWalk, fastMinutes, withDistance, gpsSpeed, gpsDistance, guessActivity, guessPosition, routeMarks, RUN_CAD, analyzeJog, mixActivity, stairClimb, FLOOR_M, STAIR_STEP_M, chunks, walkRunSegs, elevation, slopeSegs, dropRoute, pruneRoutes, sumTags, noStat, gpsFastCheck, packRecords, unpackRecords, mergeRecords, noRoute } from './gait.js';
 import { analyzeSide, analyzeFrontal, extractPose, drawSnapshot, PART_ICON } from './video.js';
 
 const $ = id => document.getElementById(id);
@@ -1597,11 +1597,14 @@ const MOVE_KEYS = ['profile', 'learnSeen', 'metroBpm', 'metroAcc'];
 let moveData = null;
 const moveMsg = html => { $('mvMsg').innerHTML = html; $('mvMsg').scrollIntoView({ block: 'nearest' }); };
 const moveFile = () => {
-  const data = { history: store.get('history', []) };
+  const hist = store.get('history', []), data = { history: $('mvRoute').checked ? hist : hist.map(noRoute) };
   for (const k of MOVE_KEYS) { const v = store.get(k, null); if (v != null) data[k] = v; }
   return { n: data.history.length, text: packRecords(data), name: `stepmirror-${new Date().toLocaleString('sv-SE').replace(/[-:]/g, '').replace(' ', '-')}.json` };
 };
 const MOVE_CHECK = '<br><b>아직 앱을 지우지 마세요.</b> 먼저 위 ‘파일에서 불러오기’로 방금 만든 파일을 골라 보세요. ‘모두 이미 있어요’라고 나오면 파일이 잘 저장된 거예요.';
+const moveMerge = data => mergeRecords(store.get('history', []), data.history, HIST_KEEP, !!store.get('locConsent', null), ROUTE_KEEP);
+const noLocTxt = m => m.noLoc ? '<br>경로는 위치 이용에 동의하면 불러올 수 있어요. 측정 탭에서 동의한 뒤 같은 파일을 다시 불러오면 경로만 채워져요. 그때까지 파일을 지우지 마세요.' : '';
+$('mvRoute').addEventListener('change', () => { for (const e of document.querySelectorAll('.mvRt')) e.hidden = !$('mvRoute').checked; });
 $('mvOut').addEventListener('click', async () => {
   const f = moveFile(); if (!f.n) return moveMsg('아직 옮길 측정 기록이 없어요.');
   const P = window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins : null;
@@ -1629,16 +1632,16 @@ $('mvFile').addEventListener('change', async () => {
   const { data, error } = file.size > 3e7 ? { error: 'other' } : unpackRecords(await file.text().catch(() => ''));
   $('mvFile').value = '';                                                    // 같은 파일을 다시 골라도 change가 오게
   if (error) return moveMsg(`<b>${{ other: '스텝미러 기록 파일이 아니에요.', new: '더 새로운 앱에서 만든 파일이에요. 앱을 업데이트한 뒤 다시 해 주세요.', broken: '파일이 깨졌거나 일부가 잘렸어요. 파일을 다시 만들어 주세요.' }[error]}</b> 지금 있는 기록은 바뀌지 않았어요.`);
-  const have = store.get('history', []), m = mergeRecords(have, data.history, HIST_KEEP);
-  if (!m.added && !m.full) return moveMsg(`파일은 이상이 없어요. 파일에 든 측정 기록 ${m.dup}개가 <b>모두 이미 있어요</b>. 새로 넣은 기록은 없고, 지금 기록은 ${have.length}개예요.`);
+  const m = moveMerge(data);
+  if (!m.added && !m.full && !m.routes) return moveMsg(`파일은 이상이 없어요. 파일에 든 측정 기록 ${m.dup}개가 <b>모두 이미 있어요</b>. 새로 넣은 기록은 없고, 지금 기록은 ${m.hist.length}개예요.${noLocTxt(m)}`);
   moveData = data; const day = h => new Date(h.date).toLocaleDateString('ko-KR'), ds = [...data.history].sort((a, b) => new Date(a.date) - new Date(b.date));
   pickFor = null; $('pickQ').textContent = '이 파일의 기록을 불러올까요?';
-  $('pickList').innerHTML = `<p class="delDesc">${day(ds[0])} ~ ${day(ds.at(-1))} 측정 기록 ${ds.length}개가 들어 있어요. 새로 넣을 기록은 ${m.added}개예요. 내 파일이 맞는지 확인해 주세요.</p><div class="delActs"><button data-mvin>불러오기</button><button data-keep>취소</button></div>`;
+  $('pickList').innerHTML = `<p class="delDesc">${day(ds[0])} ~ ${day(ds.at(-1))} 측정 기록 ${ds.length}개가 들어 있어요. 새로 넣을 기록은 ${m.added}개예요.${m.routes ? ` 이미 있는 기록 ${m.routes}개에는 경로만 채워요.` : ''} 내 파일이 맞는지 확인해 주세요.</p><div class="delActs"><button data-mvin>불러오기</button><button data-keep>취소</button></div>`;
   $('pickSheet').hidden = false; history.pushState({ pickSheet: 1 }, ''); $('pickList').querySelector('[data-keep]').focus();
 });
 function moveIn() {
   const data = moveData; moveData = null; if (!data) return;
-  const m = mergeRecords(store.get('history', []), data.history, HIST_KEEP);
+  const m = moveMerge(data);
   try { localStorage.setItem('history', JSON.stringify(m.hist)); }           // store.set은 저장 실패를 숨겨서 직접. 실패하면 원래 값이 그대로 남음
   catch { return moveMsg('<b>휴대폰 저장 공간이 모자라 불러오지 못했어요.</b> 지금 있는 기록은 바뀌지 않았어요.'); }
   const p = store.get('profile', {}), q = data.profile ?? {};                 // 이미 있는 설정은 그대로, 빈 것만 채움
@@ -1646,7 +1649,7 @@ function moveIn() {
   if (Array.isArray(data.learnSeen)) store.set('learnSeen', [...new Set([...store.get('learnSeen', []), ...data.learnSeen])]);
   if (!store.get('metroBpm', '') && +data.metroBpm) { store.set('metroBpm', +data.metroBpm); $('metroBpm').value = +data.metroBpm; store.set('metroAcc', !!data.metroAcc); $('metroAcc').checked = !!data.metroAcc; metroChip(); }
   renderHistory(); renderHome();
-  moveMsg(`<b>측정 기록 ${m.added}개를 불러왔어요.</b> 지금 기록은 모두 ${m.hist.length}개예요.${m.dup ? ` 이미 있던 ${m.dup}개는 건너뛰었어요.` : ''}${m.full ? ` 직접 잰 기록과 자동 기록은 각각 ${HIST_KEEP}개까지만 보관해서 오래된 ${m.full}개는 넣지 못했어요.` : ''}<br>기록이 맞는지 확인한 뒤, 저장해 둔 파일은 지워 주세요. 결과 보내기·위치 동의와 알림·자동 측정은 옮기지 않으니 필요하면 다시 켜 주세요.`);
+  moveMsg(`<b>측정 기록 ${m.added}개를 불러왔어요.</b> 지금 기록은 모두 ${m.hist.length}개예요.${m.dup ? ` 이미 있던 ${m.dup}개는 건너뛰었어요.` : ''}${m.full ? ` 직접 잰 기록과 자동 기록은 각각 ${HIST_KEEP}개까지만 보관해서 오래된 ${m.full}개는 넣지 못했어요.` : ''}${m.routes ? ` 기록 ${m.routes}개에 경로를 채웠어요.` : ''}${noLocTxt(m) || '<br>기록이 맞는지 확인한 뒤, 저장해 둔 파일은 지워 주세요.'}<br>결과 보내기·위치 동의와 알림·자동 측정은 옮기지 않으니 필요하면 다시 켜 주세요.`);
 }
 async function shareRecord(date) {
   const h = store.get('history', []).find(x => x.date === date);

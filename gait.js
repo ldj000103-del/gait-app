@@ -36,17 +36,24 @@ export function unpackRecords(text) {
   if (!Array.isArray(d?.history) || d.history.length !== f.n || fileSum(JSON.stringify(d)) !== f.sum || !d.history.every(okDate)) return { error: 'broken' };
   return { data: cleanVal(d) };
 }
-// 지금 있는 기록(have)은 하나도 바꾸거나 빼지 않음. 같은 측정(date가 같음)은 건너뜀. 직접·자동 기록 각각 cap개까지만 최신 순으로 넣음
-export function mergeRecords(have, add, cap) {
-  const seen = new Set(have.map(h => h.date)), room = { false: cap, true: cap }, put = [];
+export const noRoute = h => { h = { ...h, ...(h.orig ? { orig: { ...h.orig } } : {}) }; dropRoute(h); return h; };   // 경로만 뺀 사본
+// 지금 있는 기록(have)의 값은 하나도 바꾸거나 빼지 않음. 같은 측정(date가 같음)은 건너뜀. 직접·자동 기록 각각 cap개까지만 최신 순으로 넣음
+// 경로: 위치 동의(loc)가 없으면 넣지 않고 개수만 셈(noLoc). 동의한 뒤 같은 파일을 다시 부르면 경로가 없는 같은 기록에 경로만 채움(routes). 최근 routeKeep개만 보관 (법률검토팀 12/31)
+export function mergeRecords(have, add, cap, loc, routeKeep) {
+  const mine = new Map(have.map(h => [h.date, h])), room = { false: cap, true: cap }, fill = new Map(), put = [];
   for (const h of have) room[!!h.autoRec]--;
-  let dup = 0, full = 0;
+  let dup = 0, full = 0, noLoc = 0;
   for (const h of [...add].sort((a, b) => new Date(b.date) - new Date(a.date))) {
-    if (seen.has(h.date)) { dup++; continue; }
+    const m = mine.get(h.date);
+    if (m) { dup++; if (h.route && !m.route) loc ? fill.set(h.date, h.route) : noLoc++; continue; }
     if (room[!!h.autoRec] <= 0) { full++; continue; }
-    seen.add(h.date); room[!!h.autoRec]--; put.push(h);
+    if (h.route && !loc) noLoc++;
+    mine.set(h.date, h); room[!!h.autoRec]--; put.push(loc ? h : noRoute(h));
   }
-  return { hist: [...have, ...put].sort((a, b) => new Date(b.date) - new Date(a.date)), added: put.length, dup, full };
+  const hist = [...have, ...put].sort((a, b) => new Date(b.date) - new Date(a.date)).map((h, i) => {
+    const r = fill.get(h.date); if (i >= routeKeep) { fill.delete(h.date); return h.route || h.orig?.route ? noRoute(h) : h; }
+    return r ? { ...h, route: r, ...(h.orig ? { orig: { ...h.orig, route: r } } : {}) } : h; });   // orig에도: 활동을 되돌려도 경로가 남게
+  return { hist, added: put.length, dup, full, noLoc, routes: fill.size };
 }
 export const HZ = 50;          // 분석용 재샘플링 주기
 const TRIM_S = 2;              // 시작·끝에서 버리는 시간 (Perry 20장: 앞뒤 2m 제외)
