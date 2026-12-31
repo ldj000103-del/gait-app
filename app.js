@@ -1038,7 +1038,7 @@ function openFeedback() {
 $('fbBtn').addEventListener('click', openFeedback);
 
 // ── 처음 시작할 때 동의 ──
-const APP_VERSION = 'v260';
+const APP_VERSION = 'v261';
 let consent = store.get('consent', null);
 function showConsent() {
   document.body.classList.add('needConsent');
@@ -3717,7 +3717,7 @@ homeReady = true;
     ${/Android/.test(navigator.userAgent) ? '<a class="btnlike" href="install.html">설치형 앱 받기</a>' : ''}</div>`);   // 검수팀 제안 d
 })();
 let savedTab = null; try { savedTab = sessionStorage.getItem('tab'); sessionStorage.removeItem('tab'); } catch {}
-if (document.body.dataset.tab === 'home') setTab(savedTab || 'home');   // 측정 이어 하기로 이미 측정 탭을 열었으면 그대로, 새 버전 새로고침이면 보던 탭으로
+if (document.body.dataset.tab === 'home') setTab(savedTab && savedTab !== 'community' ? savedTab : 'home');   // 커뮤니티 탭은 v261에서 없앰. 측정 이어 하기로 이미 측정 탭을 열었으면 그대로, 새 버전 새로고침이면 보던 탭으로
 // 새 화면 버전이 적용되면 한 번 새로고침 (옛 화면이 남지 않게)
 if ('serviceWorker' in navigator) {
   const had = !!navigator.serviceWorker.controller;
