@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 스토어 앱에만: 홈페이지에서 받은 옛 앱이 깔려 있는지 확인 (기록 옮기기·자동 측정 안내). 이 앱 하나만 볼 수 있음 -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <queries><package android:name="io.github.ldj000103.gaitapp" /></queries>
+</manifest>

@@ -14,14 +14,21 @@ android {
         applicationId "io.github.ldj000103.gaitapp"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 20
-        versionName "0.20"
+        versionCode 21
+        versionName "0.21"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
+    }
+    // 같은 코드로 두 앱: site = 홈페이지 APK(지금 쓰는 앱 위에 덮어 설치되게 옛 이름 그대로), store = 플레이스토어 AAB(새 이름, 12/31 결정)
+    // 홈페이지: assembleSiteDebug / 스토어: bundleStoreRelease (시험은 assembleStoreDebug)
+    flavorDimensions "channel"
+    productFlavors {
+        site { dimension "channel" }
+        store { dimension "channel"; applicationId "kr.stepmirror.app" }
     }
     signingConfigs {
         release {

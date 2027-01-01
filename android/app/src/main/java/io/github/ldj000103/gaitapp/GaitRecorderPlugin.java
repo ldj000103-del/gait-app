@@ -55,6 +55,11 @@ public class GaitRecorderPlugin extends Plugin {
     public void info(PluginCall call) {
         JSObject r = new JSObject();
         try { r.put("version", getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0).versionName); } catch (Exception e) {}
+        // 스토어 앱인지, 그리고 스토어 앱이면 이 휴대폰에 홈페이지에서 받은 옛 앱이 남아 있는지 (옮기기 안내용, 0.21부터). 화면 안내에만 쓰고 보내지 않음
+        boolean store = "kr.stepmirror.app".equals(getContext().getPackageName()), old = false;
+        if (store) try { getContext().getPackageManager().getPackageInfo("io.github.ldj000103.gaitapp", 0); old = true; } catch (Exception e) {}
+        r.put("store", store);
+        r.put("oldApp", old);
         r.put("baro", getContext().getSystemService(android.hardware.SensorManager.class).getDefaultSensor(android.hardware.Sensor.TYPE_PRESSURE) != null);
         call.resolve(r);
     }

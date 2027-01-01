@@ -1038,7 +1038,7 @@ function openFeedback() {
 $('fbBtn').addEventListener('click', openFeedback);
 
 // ── 처음 시작할 때 동의 ──
-const APP_VERSION = 'v261';
+const APP_VERSION = 'v262';
 let consent = store.get('consent', null);
 function showConsent() {
   document.body.classList.add('needConsent');
@@ -1596,6 +1596,7 @@ async function clearShareCache(P) {
 if (window.Capacitor?.isNativePlatform?.() && window.Capacitor.Plugins.Filesystem) clearShareCache(window.Capacitor.Plugins);
 // ── 기록 옮기기 (설정): 기록을 파일 하나로 저장하고, 새로 깐 앱에서 불러옴. 운영자에게 보내지 않음 ──
 // 넣는 것: 측정 기록(경로·심박수·접수번호 포함), 내 정보, 끝까지 본 수업, 박자 소리 설정. 동의·위치 동의·알림·자동 측정 켜짐·센서 원본은 넣지 않음(새 앱에서 다시 물음)
+let oldApp = false;   // 스토어 앱인데 홈페이지에서 받은 옛 앱도 이 휴대폰에 있음 (Native.info, 앱 0.21부터)
 const MOVE_KEYS = ['profile', 'learnSeen', 'metroBpm', 'metroAcc'];
 let moveData = null;
 const moveMsg = html => { $('mvMsg').innerHTML = html; $('mvMsg').scrollIntoView({ block: 'nearest' }); };
@@ -1653,7 +1654,7 @@ function moveIn() {
   if (!store.get('metroBpm', '') && +data.metroBpm) { store.set('metroBpm', +data.metroBpm); $('metroBpm').value = +data.metroBpm; store.set('metroAcc', !!data.metroAcc); $('metroAcc').checked = !!data.metroAcc; metroChip(); }
   renderHistory(); renderHome();
   const did = [(m.added || !m.routes) && `측정 기록 ${m.added}개를 불러왔어요.`, m.routes && `기록 ${m.routes}개에 경로를 채웠어요.`].filter(Boolean).join(' ');
-  moveMsg(`<b>${did}</b> 지금 기록은 모두 ${m.hist.length}개예요.${m.dup ? ` 이미 있던 ${m.dup}개는 건너뛰었어요.` : ''}${m.full ? ` 직접 잰 기록과 자동 기록은 각각 ${HIST_KEEP}개까지만 보관해서 오래된 ${m.full}개는 넣지 못했어요.` : ''}${noLocTxt(m) || '<br>기록이 맞는지 확인한 뒤, 저장해 둔 파일은 지워 주세요.'}<br>결과 보내기·위치 동의와 알림·자동 측정은 옮기지 않으니 필요하면 다시 켜 주세요.`);
+  moveMsg(`<b>${did}</b> 지금 기록은 모두 ${m.hist.length}개예요.${m.dup ? ` 이미 있던 ${m.dup}개는 건너뛰었어요.` : ''}${m.full ? ` 직접 잰 기록과 자동 기록은 각각 ${HIST_KEEP}개까지만 보관해서 오래된 ${m.full}개는 넣지 못했어요.` : ''}${noLocTxt(m) || '<br>기록이 맞는지 확인한 뒤, 저장해 둔 파일은 지워 주세요.'}<br>결과 보내기·위치 동의와 알림·자동 측정은 옮기지 않으니 필요하면 다시 켜 주세요.${oldApp ? '<br><b>이제 옛 앱을 정리해 주세요.</b> 옛 앱의 걷기 자동 측정을 끄고, 이 앱의 기록 탭에서 기록을 확인한 다음 옛 앱을 지우세요.' : ''}`);
 }
 async function shareRecord(date) {
   const h = store.get('history', []).find(x => x.date === date);
@@ -3738,7 +3739,7 @@ $('appver').textContent = Native ? `설치형 앱 · 화면 ${APP_VERSION}` : `�
 $('appRowTxt').textContent = APP_VERSION;
 $('recMode').textContent = Native ? '설치형 앱 · 화면 꺼도 돼요' : '웹 · 화면을 켜 두세요';   // 웹인지 설치형인지 스스로 구분 (아버님 민원, v86)
 $('recMode').classList.toggle('web', !Native);
-if (Native) (async () => { try { const { version, baro } = await Native.info(); if (version) $('appver').textContent = `설치형 앱 ${version} · 화면 ${APP_VERSION}`; if (baro === false) { phoneNoBaro = true; $('slopeNoBaro').textContent = '이 휴대폰에는 기압계가 없어 높이는 못 재고 걸음·시간만 재요'; showAct(); } } catch {} })();
+if (Native) (async () => { try { const { version, baro, store: fromStore, oldApp: old } = await Native.info(); oldApp = !!old; $('mvOld').hidden = !oldApp; if (version) $('appver').textContent = `${fromStore ? '스토어 앱' : '설치형 앱'} ${version} · 화면 ${APP_VERSION}`; if (baro === false) { phoneNoBaro = true; $('slopeNoBaro').textContent = '이 휴대폰에는 기압계가 없어 높이는 못 재고 걸음·시간만 재요'; showAct(); } } catch {} })();
 syncPicks();                                                               // 처음 불러온 select 값(지난 선택)을 고르기 줄에 반영
 
 // ── 걷기 자동 측정 (선택, 민원 10/30·법률 검토 29번): AutoService가 남긴 파일을 앱을 열 때 가져와 걷기로 분석해 '자동' 기록으로 저장 ──
@@ -3808,6 +3809,7 @@ function openAutoSheet() {
     <label class="chk" style="justify-content:flex-start"><input type="checkbox" id="aoS2"><span><b>[선택]</b> 위 자동 측정 결과의 건강정보(민감정보) 수집·이용에 별도로 동의해요</span></label>
     <div class="pcard sub">· 걸음 측정값은 개인정보 보호법 제23조의 '건강'에 관한 정보(민감정보)에 해당할 수 있어요.<br>· 항목·목적·보관 기간은 위와 같아요. 거부해도 불이익이 없어요.</div>
     <p class="sub" style="font-size:.75rem;margin:8px 0 0">두 칸에 모두 동의해야 자동 측정 결과를 보내요. 동의하신 날부터 잰 결과만 보내고, 그 전 기록은 보내지 않아요. 만 14세 미만은 보내지 않아요.</p>
+    ${oldApp ? `<label class="chk" style="justify-content:flex-start"><input type="checkbox" id="aoOld"><span><b>[확인]</b> 옛 스텝미러 앱의 걷기 자동 측정을 껐어요<br><small class="sub">두 앱에서 모두 켜면 같은 걸음이 두 번 기록돼요.</small></span></label>` : ''}
     <div class="sub" id="aoMsg" role="status"></div>
     <button data-a="ok">켜기</button><button class="ghost" data-a="cancel">취소</button></div>`;
   document.body.append(o);
@@ -3816,6 +3818,7 @@ function openAutoSheet() {
   o.addEventListener('click', async e => {
     const b = e.target.closest('[data-a]'); if (!b) return;
     if (b.dataset.a === 'cancel') return close();
+    if ($('aoOld')?.checked === false) { $('aoMsg').textContent = '옛 앱의 설정 → 걷기 자동 측정을 먼저 끄고, 위 [확인] 칸에 체크해 주세요.'; return; }
     let np = {}; try { np = await Native.requestPermissions({ permissions: ['notifications'] }); } catch {}
     if (np.notifications && np.notifications !== 'granted') { $('aoMsg').textContent = '알림을 허용해야 켤 수 있어요. 켜져 있는 동안 휴대폰 위쪽 알림의 [끄기]로 언제든 끌 수 있게 하려는 거예요.'; return; }   // 안내·처리방침의 '알림이 표시되며 끌 수 있다'를 지키려고 (검수팀)
     try { await AR.enable(); } catch { $('aoMsg').textContent = '이 휴대폰에는 걷기를 알아채는 센서가 없어 자동 측정을 쓸 수 없어요.'; return; }
