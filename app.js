@@ -3740,6 +3740,9 @@ $('appRowTxt').textContent = APP_VERSION;
 $('recMode').textContent = Native ? '설치형 앱 · 화면 꺼도 돼요' : '웹 · 화면을 켜 두세요';   // 웹인지 설치형인지 스스로 구분 (아버님 민원, v86)
 $('recMode').classList.toggle('web', !Native);
 if (Native) (async () => { try { const { version, baro, store: fromStore, oldApp: old } = await Native.info(); oldApp = !!old; $('mvOld').hidden = !oldApp; if (version) $('appver').textContent = `${fromStore ? '스토어 앱' : '설치형 앱'} ${version} · 화면 ${APP_VERSION}`; if (baro === false) { phoneNoBaro = true; $('slopeNoBaro').textContent = '이 휴대폰에는 기압계가 없어 높이는 못 재고 걸음·시간만 재요'; showAct(); } } catch {} })();
+if (Native) document.addEventListener('visibilitychange', async () => {    // 옛 앱을 지우고 돌아오면 옮기기 안내도 사라지게 (검수팀)
+  if (!document.hidden) try { oldApp = !!(await Native.info()).oldApp; $('mvOld').hidden = !oldApp; } catch {}
+});
 syncPicks();                                                               // 처음 불러온 select 값(지난 선택)을 고르기 줄에 반영
 
 // ── 걷기 자동 측정 (선택, 민원 10/30·법률 검토 29번): AutoService가 남긴 파일을 앱을 열 때 가져와 걷기로 분석해 '자동' 기록으로 저장 ──
