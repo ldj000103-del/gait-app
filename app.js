@@ -633,7 +633,7 @@ function sendEnd(tags, act, position, diag) {
   const practice = act === 'walk' && !store.get('history', []).some(h => !h.autoRec && (h.activity ?? 'walk') === 'walk' && new Date(h.date).toLocaleDateString('sv-SE') === today);
   try { return send({ date: new Date().toISOString(), activity: act, position, practice, warnings: tags, diag }); } catch { return null; }
 }
-const sentNote = rc => rc ? `<div class="sub">걸음 숫자 없이 측정 정보만 익명으로 보냈어요. 접수번호 <b>${rc}</b> · 지우고 싶으면 이 번호를 ldj000103@gmail.com으로 보내 주세요(이 화면을 벗어나면 다시 볼 수 없으니 적어 두세요).</div>` : '';
+const sentNote = rc => rc ? `<div class="sub">걸음 숫자 없이 측정 정보만 익명으로 보냈어요. 접수번호 <b>${rc}</b> · 지우고 싶으면 이 번호를 stepmirror.kr@gmail.com으로 보내 주세요(이 화면을 벗어나면 다시 볼 수 없으니 적어 두세요).</div>` : '';
 const noDiag = () => ({ src: Native ? 'app' : 'web', durS: 0, hz: 0, gapS: 0, gpsGood: 0 });   // 센서 값이 거의 없어 측정 정보를 못 만든 경우
 async function stopRec(killed = false, reason = null) {
   killed = killed === true;                                                // 혹시 클릭 이벤트가 넘어와도 진짜 true일 때만
@@ -1002,7 +1002,7 @@ function openFeedback() {
     <div id="fbPics"></div>
     <button class="ghost" id="fbAdd" data-f="add">사진 넣기 (선택 · 3장까지)</button><input type="file" id="fbFile" accept="image/*" multiple hidden>
     <label class="chk" id="fbOkBox" hidden><input type="checkbox" id="fbOk"><span>얼굴이나 이름이 보이는 사진이 없어요</span></label>
-    <div class="sub" style="font-size:.8125rem">이름, 전화번호, 이메일, 주소, 병원·질병 이름처럼 나를 알아볼 수 있는 정보는 쓰지 마세요. 보낸 글은 앱 개선에만 쓰고 1년 뒤 지워요(Google 서버, 미국 등에 보관). 보내지 않아도 앱은 똑같이 쓸 수 있어요.<br>답장이 필요하면 ldj000103@gmail.com으로 메일 주세요.</div>
+    <div class="sub" style="font-size:.8125rem">이름, 전화번호, 이메일, 주소, 병원·질병 이름처럼 나를 알아볼 수 있는 정보는 쓰지 마세요. 보낸 글은 앱 개선에만 쓰고 1년 뒤 지워요(Google 서버, 미국 등에 보관). 보내지 않아도 앱은 똑같이 쓸 수 있어요.<br>답장이 필요하면 stepmirror.kr@gmail.com으로 메일 주세요.</div>
     <div id="fbMsg" class="sub" role="status" style="margin-top:8px"></div>
     <button data-f="send">보내기</button><button class="ghost" data-f="close">닫기</button></div>`;
   document.body.append(o);
@@ -1023,7 +1023,7 @@ function openFeedback() {
       photos: photos.map(p => p.slice(p.indexOf(',') + 1)) };                // base64만
     b.disabled = true; msg.textContent = '보내는 중…';
     fetch(ENDPOINT, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body) })
-      .then(() => { $('fbText').remove(); $('fbPics').remove(); $('fbAdd').remove(); $('fbOkBox').remove(); b.remove(); msg.innerHTML = `<b>보냈어요. 고마워요.</b><br>접수번호 ${receipt} · 지우고 싶으면 이 번호를 ldj000103@gmail.com으로 보내 주세요.`; },
+      .then(() => { $('fbText').remove(); $('fbPics').remove(); $('fbAdd').remove(); $('fbOkBox').remove(); b.remove(); msg.innerHTML = `<b>보냈어요. 고마워요.</b><br>접수번호 ${receipt} · 지우고 싶으면 이 번호를 stepmirror.kr@gmail.com으로 보내 주세요.`; },
         () => { b.disabled = false; msg.textContent = '보내지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'; });   // 글은 그대로 남겨 둠
   });
   $('fbFile').addEventListener('change', async () => {
@@ -1038,7 +1038,7 @@ function openFeedback() {
 $('fbBtn').addEventListener('click', openFeedback);
 
 // ── 처음 시작할 때 동의 ──
-const APP_VERSION = 'v262';
+const APP_VERSION = 'v263';
 let consent = store.get('consent', null);
 function showConsent() {
   document.body.classList.add('needConsent');
