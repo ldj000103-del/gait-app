@@ -1654,7 +1654,7 @@ function moveIn() {
   if (!store.get('metroBpm', '') && +data.metroBpm) { store.set('metroBpm', +data.metroBpm); $('metroBpm').value = +data.metroBpm; store.set('metroAcc', !!data.metroAcc); $('metroAcc').checked = !!data.metroAcc; metroChip(); }
   renderHistory(); renderHome();
   const did = [(m.added || !m.routes) && `측정 기록 ${m.added}개를 불러왔어요.`, m.routes && `기록 ${m.routes}개에 경로를 채웠어요.`].filter(Boolean).join(' ');
-  moveMsg(`<b>${did}</b> 지금 기록은 모두 ${m.hist.length}개예요.${m.dup ? ` 이미 있던 ${m.dup}개는 건너뛰었어요.` : ''}${m.full ? ` 직접 잰 기록과 자동 기록은 각각 ${HIST_KEEP}개까지만 보관해서 오래된 ${m.full}개는 넣지 못했어요.` : ''}${noLocTxt(m) || '<br>기록이 맞는지 확인한 뒤, 저장해 둔 파일은 지워 주세요.'}<br>결과 보내기·위치 동의와 알림·자동 측정은 옮기지 않으니 필요하면 다시 켜 주세요.${oldApp ? '<br><b>이제 옛 앱을 정리해 주세요.</b> 옛 앱의 걷기 자동 측정을 끄고, 이 앱의 기록 탭에서 기록을 확인한 다음 옛 앱을 지우세요.' : ''}`);
+  moveMsg(`<b>${did}</b> 지금 기록은 모두 ${m.hist.length}개예요.${m.dup ? ` 이미 있던 ${m.dup}개는 건너뛰었어요.` : ''}${m.full ? ` 직접 잰 기록과 자동 기록은 각각 ${HIST_KEEP}개까지만 보관해서 오래된 ${m.full}개는 넣지 못했어요.` : ''}${noLocTxt(m) || (oldApp ? '' : '<br>기록이 맞는지 확인한 뒤, 저장해 둔 파일은 지워 주세요.')}<br>결과 보내기·위치 동의와 알림·자동 측정은 옮기지 않으니 필요하면 다시 켜 주세요.${oldApp ? '<br><b>이제 옛 앱을 정리해 주세요.</b> 옛 앱의 걷기 자동 측정을 끄고, 이 앱의 기록 탭에서 기록이 다 옮겨졌는지 확인한 다음 옛 앱을 지우세요. 옛 앱을 지우면 옮기지 않은 기록은 되살릴 수 없어요. 옮길 때 만든 파일도 다 옮긴 뒤 지워 주세요.' : ''}`);
 }
 async function shareRecord(date) {
   const h = store.get('history', []).find(x => x.date === date);
